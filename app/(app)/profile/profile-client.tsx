@@ -66,6 +66,11 @@ const ACHIEVEMENT_TITLES: Record<string, string> = {
   eerste_luister: "First Listen",
   luisteraar: "Listener",
   perfect_gehoor: "Perfect Ear",
+  eerste_woorden: "First Words",
+  spreker: "Speaker",
+  prater: "Chatterbox",
+  klankmeester: "Sound Master",
+  perfecte_uitspraak: "Perfect Pronunciation",
 };
 
 const GOAL_OPTIONS = [

@@ -17,12 +17,20 @@ export interface NextDeadline {
   severity: string | null;
 }
 
+export interface NextSpeakingTask {
+  id: number;
+  title: string;
+  kind: "sound" | "phrases" | "roleplay";
+  estimated_minutes: number;
+}
+
 interface Props {
   profile: Profile | null;
   activity: DailyActivity[];
   nextLesson: Lesson | null;
   nextWritingTask: WritingTask | null;
   nextListeningTask: ListeningTask | null;
+  nextSpeakingTask: NextSpeakingTask | null;
   vocabDueCount: number;
   completedLessonsCount: number;
   masteredVocabCount: number;
@@ -70,6 +78,12 @@ const WRITING_TYPE_LABELS: Record<string, string> = {
   sentence_complete: "Zin aanvullen",
 };
 
+const SPEAKING_KIND_LABELS: Record<NextSpeakingTask["kind"], string> = {
+  sound: "Klank",
+  phrases: "Zinnen",
+  roleplay: "Rollenspel",
+};
+
 const LISTENING_TYPE_LABELS: Record<string, string> = {
   announcement: "Aankondiging",
   phone_message: "Voicemail",
@@ -82,7 +96,7 @@ const LISTENING_TYPE_LABELS: Record<string, string> = {
    Home feed
    ═══════════════════════════════════════════════════════ */
 export function DashboardClient({
-  profile, activity, nextLesson, nextWritingTask, nextListeningTask, vocabDueCount,
+  profile, activity, nextLesson, nextWritingTask, nextListeningTask, nextSpeakingTask, vocabDueCount,
   completedLessonsCount, todayXP, nextDeadline,
 }: Props) {
   const { isDark, toggle } = useTheme();
@@ -283,6 +297,17 @@ export function DashboardClient({
             tone="co"
             kicker={`Luisteren · ${LISTENING_TYPE_LABELS[nextListeningTask.task_type] ?? nextListeningTask.task_type} · ${nextListeningTask.estimated_minutes} min`}
             title={nextListeningTask.title}
+          />
+        )}
+        {/* Speaking is never hidden by exam completion. */}
+        {nextSpeakingTask && (
+          <CompactTrackRow
+            c={c}
+            href={`/speaking/${nextSpeakingTask.id}`}
+            icon="record_voice_over"
+            tone="or"
+            kicker={`Spreken · ${SPEAKING_KIND_LABELS[nextSpeakingTask.kind]} · ${nextSpeakingTask.estimated_minutes} min`}
+            title={nextSpeakingTask.title}
           />
         )}
         {vocabDueCount > 0 && (

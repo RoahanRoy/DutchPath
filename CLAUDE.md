@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-DutchPath is a Duolingo-style learning platform for the Dutch **Inburgering** / **Staatsexamen NT2** exams, at **A2** and **B1** levels. Next.js 16 App Router + React 19 on Vercel, Supabase (Postgres + Auth + Storage) as the entire backend. There is no API layer of our own — client components talk to PostgREST directly, and privileged mutations go through `SECURITY DEFINER` RPCs.
+DutchPath is a Duolingo-style learning platform for the Dutch **Inburgering** / **Staatsexamen NT2** exams, at **A2** and **B1** levels. Next.js 16 App Router + React 19 on Vercel, Supabase (Postgres + Auth + Storage) as the entire backend. There is no API layer of our own — client components talk to PostgREST directly, and privileged mutations go through `SECURITY DEFINER` RPCs. The single exception is `app/api/speech/token/route.ts` (see Speaking track).
 
 ## Commands
 
@@ -33,7 +33,7 @@ GOOGLE_APPLICATION_CREDENTIALS=./gcp-key.json \
 
 `npm run seed:*` / `npm run generate:*` are the same scripts via `tsx`, but only work if the env vars are already exported. Audio generation additionally needs `ffmpeg`/`ffprobe` on PATH (`brew install ffmpeg`); it discovers Homebrew paths itself, or honours `FFMPEG_PATH`/`FFPROBE_PATH`.
 
-Env vars in use: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server/scripts only), `GOOGLE_APPLICATION_CREDENTIALS`.
+Env vars in use: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server/scripts only), `GOOGLE_APPLICATION_CREDENTIALS`, `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` (server only; speaking scores degrade to self-compare when unset).
 
 Migrations in `supabase/migrations/` are applied via the Supabase MCP tools or dashboard — there is no local Supabase CLI stack.
 
@@ -51,7 +51,7 @@ This is the most load-bearing convention in the codebase, and it was arrived at 
 
 ### Reference content is cached, user progress is not
 
-[lib/supabase/reference.ts](lib/supabase/reference.ts) reads the immutable per-level tables (`lessons`, `vocabulary_cards`, `writing_tasks`, `listening_tasks`) through `unstable_cache` with a 1-hour revalidate. Because a cache scope cannot read `cookies()`, it uses the **service-role key** and bypasses RLS — safe only because these are fixed SELECTs on non-sensitive shared content, in a server-only module. Never import it from a client component, and never widen it to user-scoped tables.
+[lib/supabase/reference.ts](lib/supabase/reference.ts) reads the immutable per-level tables (`lessons`, `vocabulary_cards`, `writing_tasks`, `listening_tasks`) and the un-levelled speaking curriculum (`speaking_tasks` + `speaking_items`) through `unstable_cache` with a 1-hour revalidate. Because a cache scope cannot read `cookies()`, it uses the **service-role key** and bypasses RLS — safe only because these are fixed SELECTs on non-sensitive shared content, in a server-only module. Never import it from a client component, and never widen it to user-scoped tables.
 
 The pattern in every track page: fetch cached reference content + the user's own progress rows in parallel, merge in the server component, hand a merged array to the `*-client.tsx`.
 
@@ -156,3 +156,17 @@ admin (arrival stack, 30% ruling, healthcare, residency).
   Do not touch `increment_xp`, `increment_streak`, or
   `checkAndUnlockAchievements`.
 - Not level-branched. Ignore `current_level` entirely.
+
+## Speaking track (Spreken)
+
+Everyday spoken Dutch + accent coaching, under `app/(app)/speaking/`.
+
+- **Not level-branched and never hidden.** One curriculum ordered by `(unit, position)`; `cefr` is a display label. Speaking pages read neither `current_level` nor any `*_exam_completed` flag — it's the track that outlives the exams.
+- Tables (migration `0012_speaking.sql`): reference `speaking_tasks` (`kind` = `sound` | `phrases` | `roleplay`) and `speaking_items` (`role` = `model` | `partner` | `user`; only non-partner items are scored); user-scoped `user_speaking_progress`, append-only `user_speaking_attempts` (scores + per-word results, **no audio**), and `user_speech_usage`. Read the curriculum through `getSpeakingCurriculum()` in `lib/supabase/reference.ts`.
+- Availability is positional, like writing/listening. Completion mirrors the standard flow with `increment_track_stats(p_track => 'speaking')`, and XP is `xp_reward × max(score, 50)%`.
+- **Scoring** is Azure Speech Pronunciation Assessment (nl-NL), called from the browser (`lib/speech/assess.ts`, SDK dynamic-imported). The browser gets a 10-minute token from `POST /api/speech/token`, the app's only route handler, which exists so `AZURE_SPEECH_KEY` never reaches the client. Each token mint is counted by the `claim_speech_session` RPC (15/day per user, Amsterdam date). Mic audio streams browser → Azure; it never touches our server and is never stored. The "play mine" clip is an in-memory blob.
+- `components/speaking/pronunciation-recorder.tsx` is the shared record/score/compare unit and imports no Supabase client. On any scoring failure (no key, quota, network, consent declined) it falls back to self-compare mode, so practice is never blocked.
+- "Tricky sounds" come from spelling-based detection in `lib/speech/sounds.ts` (shared with the seed script) applied to Azure's per-word accuracy. No phoneme alphabet is relied on.
+- Content: `scripts/seed-speaking.ts` (idempotent on `(unit, position)`), then `scripts/generate-speaking-audio.ts` (normal 0.95 + slow 0.7 rate, Chirp3-HD) into the public `speaking-audio` bucket at `u{unit}/t{task}/{item}[-slow].mp3`. TTS/ffmpeg helpers live in `scripts/lib/tts.ts`, shared with the listening generator.
+- Achievements: `eerste_woorden`, `spreker`, `prater`, `klankmeester`, `perfecte_uitspraak`.
+

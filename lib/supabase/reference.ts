@@ -6,6 +6,7 @@ import type {
   VocabCard,
   WritingTask,
   ListeningTask,
+  SpeakingTaskWithItems,
 } from "./types";
 
 /**
@@ -87,4 +88,23 @@ export const getListeningTasksByLevel = unstable_cache(
   },
   ["reference-listening-tasks"],
   { revalidate: REVALIDATE_SECONDS, tags: ["reference-listening-tasks"] }
+);
+
+/**
+ * The whole Speaking curriculum — tasks ordered by (unit, position), each with
+ * its items ordered by position. Not level-branched, so it takes no argument.
+ * Small enough (≈30 tasks / ≈200 items) to ship whole to every speaking page.
+ */
+export const getSpeakingCurriculum = unstable_cache(
+  async (): Promise<SpeakingTaskWithItems[]> => {
+    const { data } = await adminClient()
+      .from("speaking_tasks")
+      .select("*, items:speaking_items(*)")
+      .order("unit")
+      .order("position")
+      .order("position", { referencedTable: "speaking_items" });
+    return (data ?? []) as unknown as SpeakingTaskWithItems[];
+  },
+  ["reference-speaking"],
+  { revalidate: REVALIDATE_SECONDS, tags: ["reference-speaking"] }
 );

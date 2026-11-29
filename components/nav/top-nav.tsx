@@ -27,6 +27,8 @@ const NAV_LINKS: {
   { href: "/lessons", label: "Lessen", hideWhen: "exam_completed" },
   { href: "/writing", label: "Schrijven", hideWhen: "writing_exam_completed" },
   { href: "/listening", label: "Luisteren", hideWhen: "listening_exam_completed" },
+  // Speaking is not an exam track: never hidden, not level-gated.
+  { href: "/speaking", label: "Spreken" },
   { href: "/vocabulary", label: "Woordenschat" },
   { href: "/reading", label: "Lezen", hideWhen: "exam_completed" },
   { href: "/knm", label: "KNM", hideWhen: "knm_exam_completed", hideAtB1: true },

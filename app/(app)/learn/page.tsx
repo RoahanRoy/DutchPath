@@ -1,4 +1,5 @@
 import { createClient, getProfile } from "@/lib/supabase/server";
+import { getSpeakingCurriculum } from "@/lib/supabase/reference";
 import { redirect } from "next/navigation";
 import { LearnClient, type TrackSummary } from "./learn-client";
 
@@ -6,8 +7,8 @@ import { LearnClient, type TrackSummary } from "./learn-client";
  * The Learn hub — the "Learn" tab of the redesign.
  *
  * It owns no content of its own: it counts what each track has and what the
- * user has finished, then hands five rows to the client. The tab bar collapsed
- * five track entries into this one screen, so this page is also what keeps
+ * user has finished, then hands one row per track to the client. The tab bar collapsed
+ * the track entries into this one screen, so this page is also what keeps
  * every track one tap away.
  */
 export default async function LearnPage() {
@@ -31,6 +32,8 @@ export default async function LearnPage() {
     { count: vocabTotal },
     { count: vocabDue },
     { count: vocabMastered },
+    speakingCurriculum,
+    { count: speakingDone },
   ] = await Promise.all([
     supabase.from("lessons").select("id", { count: "exact", head: true }).eq("level", level),
     supabase
@@ -64,6 +67,13 @@ export default async function LearnPage() {
       .select("card_id", { count: "exact", head: true })
       .eq("user_id", profile.id)
       .eq("status", "mastered"),
+    // Speaking isn't level-branched: one cached curriculum, all progress counts.
+    getSpeakingCurriculum(),
+    supabase
+      .from("user_speaking_progress")
+      .select("task_id", { count: "exact", head: true })
+      .eq("user_id", profile.id)
+      .eq("status", "completed"),
   ]);
 
   // Completing a track's exam hides it from the navs; the hub honours the same
@@ -114,6 +124,20 @@ export default async function LearnPage() {
       pct: pct(n(listeningDone), n(listeningTotal)),
       meta: `${n(listeningDone)} of ${n(listeningTotal)} tasks`,
       hidden: Boolean(listeningDoneFlag),
+    },
+    {
+      // Never hidden: speaking is the track that outlives the exams.
+      key: "speaking",
+      href: "/speaking",
+      nl: "Spreken",
+      en: "Speaking & accent",
+      icon: "record_voice_over",
+      tone: "or",
+      done: n(speakingDone),
+      total: speakingCurriculum.length,
+      pct: pct(n(speakingDone), speakingCurriculum.length),
+      meta: `${n(speakingDone)} of ${speakingCurriculum.length} exercises`,
+      hidden: false,
     },
     {
       key: "vocabulary",

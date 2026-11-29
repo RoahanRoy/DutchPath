@@ -2,9 +2,10 @@ import { createClient, getProfile } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { DashboardClient } from "./dashboard-client";
 import { getActiveRules } from "@/lib/settle/rules";
+import { getSpeakingCurriculum } from "@/lib/supabase/reference";
 import { getAmsterdamDate } from "@/lib/utils";
 import type { DailyActivity, Lesson, WritingTask, ListeningTask, SettleTimelineItem } from "@/lib/supabase/types";
-import type { NextDeadline } from "./dashboard-client";
+import type { NextDeadline, NextSpeakingTask } from "./dashboard-client";
 
 export default async function DashboardPage() {
   // Profile first — its level scopes the "next task" queries below. getProfile()
@@ -37,6 +38,8 @@ export default async function DashboardPage() {
     { data: nextListeningRow },
     settleRules,
     { data: settleItemsRaw },
+    speakingCurriculum,
+    { data: speakingDoneRaw },
   ] = await Promise.all([
     supabase
       .from("daily_activity")
@@ -108,7 +111,26 @@ export default async function DashboardPage() {
       .not("due_date", "is", null)
       .order("due_date", { ascending: true })
       .limit(1),
+    // Speaking: not level-branched, availability is positional — the next task
+    // is simply the first one in curriculum order the user hasn't completed.
+    getSpeakingCurriculum(),
+    supabase
+      .from("user_speaking_progress")
+      .select("task_id")
+      .eq("user_id", user.id)
+      .eq("status", "completed"),
   ]);
+
+  const speakingDone = new Set(((speakingDoneRaw ?? []) as { task_id: number }[]).map((r) => r.task_id));
+  const nextSpeakingRaw = speakingCurriculum.find((t) => !speakingDone.has(t.id)) ?? null;
+  const nextSpeakingTask: NextSpeakingTask | null = nextSpeakingRaw
+    ? {
+        id: nextSpeakingRaw.id,
+        title: nextSpeakingRaw.title,
+        kind: nextSpeakingRaw.kind,
+        estimated_minutes: nextSpeakingRaw.estimated_minutes,
+      }
+    : null;
 
   const activity: DailyActivity[] = activityRaw ?? [];
 
@@ -181,6 +203,7 @@ export default async function DashboardPage() {
       nextLesson={(nextLessonRow as unknown as { lessons: Lesson | null } | null)?.lessons ?? null}
       nextWritingTask={nextWritingTask}
       nextListeningTask={nextListeningTask}
+      nextSpeakingTask={nextSpeakingTask}
       vocabDueCount={vocabDueCount ?? 0}
       completedLessonsCount={completedLessonsCount ?? 0}
       masteredVocabCount={masteredVocabCount ?? 0}

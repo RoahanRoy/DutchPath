@@ -32,6 +32,8 @@ export type Profile = {
   b1_writing_exam_completed: boolean;
   b1_listening_exam_target_date: string | null;
   b1_listening_exam_completed: boolean;
+  speaking_xp_total: number;
+  speaking_completed_count: number;
 };
 
 export type Lesson = {
@@ -390,6 +392,78 @@ export type UserListeningExamSubmission = {
   updated_at: string;
 };
 
+/* ── Speaking (Spreken) track ──────────────────────────────────
+   Not level-branched: one curriculum ordered by (unit, position). */
+
+export type SpeakingTaskKind = "sound" | "phrases" | "roleplay";
+export type SpeakingItemRole = "model" | "partner" | "user";
+
+export type SpeakingTask = {
+  id: number;
+  unit: number;
+  position: number;
+  kind: SpeakingTaskKind;
+  cefr: "A0" | "A1" | "A2" | "B1";
+  title: string;
+  title_en: string;
+  situation_en: string | null;
+  tip_en: string | null;
+  partner: { name: string; voice: string } | null;
+  xp_reward: number;
+  estimated_minutes: number;
+  created_at: string;
+};
+
+export type SpeakingItem = {
+  id: number;
+  task_id: number;
+  position: number;
+  role: SpeakingItemRole;
+  text_nl: string;
+  text_en: string;
+  cue_en: string | null;
+  note_en: string | null;
+  focus_sounds: string[];
+  voice: string | null;
+  audio_url: string | null;
+  audio_slow_url: string | null;
+  created_at: string;
+};
+
+/** A task with its items, ordered by position — what the cached reader returns. */
+export type SpeakingTaskWithItems = SpeakingTask & { items: SpeakingItem[] };
+
+export type UserSpeakingProgress = {
+  user_id: string;
+  task_id: number;
+  status: "locked" | "available" | "in_progress" | "completed";
+  best_score: number | null;
+  attempts: number;
+  last_attempt_at: string | null;
+  completed_at: string | null;
+};
+
+export type SpeakingWordResult = {
+  word: string;
+  accuracy: number;
+  /** Azure errorType: None | Mispronunciation | Omission | Insertion | … */
+  errorType: string;
+};
+
+export type UserSpeakingAttempt = {
+  id: string;
+  user_id: string;
+  task_id: number;
+  item_id: number;
+  scored: boolean;
+  pron: number | null;
+  accuracy: number | null;
+  fluency: number | null;
+  completeness: number | null;
+  words: SpeakingWordResult[];
+  created_at: string;
+};
+
 /* ── Settle track (Expat OS) ───────────────────────────────────── */
 
 export type SettleCategory =
@@ -549,8 +623,8 @@ export interface Database {
     Tables: {
       profiles: {
         Row: Profile;
-        Insert: { id: string; username?: string | null; avatar_url?: string | null; current_level?: string; xp_total?: number; streak_days?: number; streak_last_date?: string | null; daily_goal_minutes?: number; exam_target_date?: string | null; streak_freeze_available?: boolean; leaderboard_opt_in?: boolean; role?: string; created_at?: string; writing_exam_target_date?: string | null; writing_xp_total?: number; writing_completed_count?: number; knm_exam_target_date?: string | null; listening_exam_target_date?: string | null; listening_xp_total?: number; listening_completed_count?: number; exam_completed?: boolean; writing_exam_completed?: boolean; knm_exam_completed?: boolean; listening_exam_completed?: boolean; b1_exam_target_date?: string | null; b1_exam_completed?: boolean; b1_writing_exam_target_date?: string | null; b1_writing_exam_completed?: boolean; b1_listening_exam_target_date?: string | null; b1_listening_exam_completed?: boolean };
-        Update: { id?: string; username?: string | null; avatar_url?: string | null; current_level?: string; xp_total?: number; streak_days?: number; streak_last_date?: string | null; daily_goal_minutes?: number; exam_target_date?: string | null; streak_freeze_available?: boolean; leaderboard_opt_in?: boolean; role?: string; created_at?: string; writing_exam_target_date?: string | null; writing_xp_total?: number; writing_completed_count?: number; knm_exam_target_date?: string | null; listening_exam_target_date?: string | null; listening_xp_total?: number; listening_completed_count?: number; exam_completed?: boolean; writing_exam_completed?: boolean; knm_exam_completed?: boolean; listening_exam_completed?: boolean; b1_exam_target_date?: string | null; b1_exam_completed?: boolean; b1_writing_exam_target_date?: string | null; b1_writing_exam_completed?: boolean; b1_listening_exam_target_date?: string | null; b1_listening_exam_completed?: boolean };
+        Insert: { id: string; username?: string | null; avatar_url?: string | null; current_level?: string; xp_total?: number; streak_days?: number; streak_last_date?: string | null; daily_goal_minutes?: number; exam_target_date?: string | null; streak_freeze_available?: boolean; leaderboard_opt_in?: boolean; role?: string; created_at?: string; writing_exam_target_date?: string | null; writing_xp_total?: number; writing_completed_count?: number; knm_exam_target_date?: string | null; listening_exam_target_date?: string | null; listening_xp_total?: number; listening_completed_count?: number; exam_completed?: boolean; writing_exam_completed?: boolean; knm_exam_completed?: boolean; listening_exam_completed?: boolean; b1_exam_target_date?: string | null; b1_exam_completed?: boolean; b1_writing_exam_target_date?: string | null; b1_writing_exam_completed?: boolean; b1_listening_exam_target_date?: string | null; b1_listening_exam_completed?: boolean; speaking_xp_total?: number; speaking_completed_count?: number };
+        Update: { id?: string; username?: string | null; avatar_url?: string | null; current_level?: string; xp_total?: number; streak_days?: number; streak_last_date?: string | null; daily_goal_minutes?: number; exam_target_date?: string | null; streak_freeze_available?: boolean; leaderboard_opt_in?: boolean; role?: string; created_at?: string; writing_exam_target_date?: string | null; writing_xp_total?: number; writing_completed_count?: number; knm_exam_target_date?: string | null; listening_exam_target_date?: string | null; listening_xp_total?: number; listening_completed_count?: number; exam_completed?: boolean; writing_exam_completed?: boolean; knm_exam_completed?: boolean; listening_exam_completed?: boolean; b1_exam_target_date?: string | null; b1_exam_completed?: boolean; b1_writing_exam_target_date?: string | null; b1_writing_exam_completed?: boolean; b1_listening_exam_target_date?: string | null; b1_listening_exam_completed?: boolean; speaking_xp_total?: number; speaking_completed_count?: number };
       };
       lessons: {
         Row: Lesson;
@@ -621,6 +695,27 @@ export interface Database {
         Row: UserListeningProgress;
         Insert: { user_id: string; task_id: number; status?: string; best_score?: number | null; attempts?: number; last_attempt_at?: string | null; completed_at?: string | null };
         Update: { user_id?: string; task_id?: number; status?: string; best_score?: number | null; attempts?: number; last_attempt_at?: string | null; completed_at?: string | null };
+      };
+      speaking_tasks: {
+        Row: SpeakingTask;
+        Insert: { unit: number; position: number; kind: string; cefr?: string; title: string; title_en: string; situation_en?: string | null; tip_en?: string | null; partner?: Json | null; xp_reward?: number; estimated_minutes?: number; created_at?: string };
+        Update: { id?: number; unit?: number; position?: number; kind?: string; cefr?: string; title?: string; title_en?: string; situation_en?: string | null; tip_en?: string | null; partner?: Json | null; xp_reward?: number; estimated_minutes?: number; created_at?: string };
+      };
+      speaking_items: {
+        Row: SpeakingItem;
+        Insert: { task_id: number; position: number; role: string; text_nl: string; text_en: string; cue_en?: string | null; note_en?: string | null; focus_sounds?: string[]; voice?: string | null; audio_url?: string | null; audio_slow_url?: string | null; created_at?: string };
+        Update: { id?: number; task_id?: number; position?: number; role?: string; text_nl?: string; text_en?: string; cue_en?: string | null; note_en?: string | null; focus_sounds?: string[]; voice?: string | null; audio_url?: string | null; audio_slow_url?: string | null; created_at?: string };
+      };
+      user_speaking_progress: {
+        Row: UserSpeakingProgress;
+        Insert: { user_id: string; task_id: number; status?: string; best_score?: number | null; attempts?: number; last_attempt_at?: string | null; completed_at?: string | null };
+        Update: { user_id?: string; task_id?: number; status?: string; best_score?: number | null; attempts?: number; last_attempt_at?: string | null; completed_at?: string | null };
+      };
+      user_speaking_attempts: {
+        // Append-only (0012): SELECT + INSERT policies only.
+        Row: UserSpeakingAttempt;
+        Insert: { id?: string; user_id: string; task_id: number; item_id: number; scored?: boolean; pron?: number | null; accuracy?: number | null; fluency?: number | null; completeness?: number | null; words?: Json; created_at?: string };
+        Update: { id?: string; user_id?: string; task_id?: number; item_id?: number; scored?: boolean; pron?: number | null; accuracy?: number | null; fluency?: number | null; completeness?: number | null; words?: Json; created_at?: string };
       };
       settle_rules: {
         Row: SettleRule;

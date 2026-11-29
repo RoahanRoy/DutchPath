@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAmsterdamDate, getAmsterdamHour } from "./utils";
 
 export type AchievementContext = {
-  track: "reading" | "writing" | "listening";
+  track: "reading" | "writing" | "listening" | "speaking";
   score: number;                    // 0–100 for the just-completed activity
   scoreRaw?: number;                // e.g. writing self-score total (0–12)
   timeSpentSeconds: number;
@@ -59,6 +59,8 @@ export async function checkAndUnlockAchievements(
     { data: vocabRaw },
     { data: activityRaw },
     { data: formalTasksRaw },
+    { data: speakingProgressRaw },
+    { data: soundTasksRaw },
   ] = await Promise.all([
     sb.from("achievements").select("id,key,title,icon,xp_reward"),
     sb.from("user_achievements").select("achievement_id").eq("user_id", userId),
@@ -73,6 +75,8 @@ export async function checkAndUnlockAchievements(
     sb.from("user_vocabulary").select("status").eq("user_id", userId),
     sb.from("daily_activity").select("date,lessons_completed").eq("user_id", userId).order("date", { ascending: false }).limit(30),
     sb.from("writing_tasks").select("id").eq("task_type", "formal_email"),
+    sb.from("user_speaking_progress").select("task_id,status").eq("user_id", userId),
+    sb.from("speaking_tasks").select("id").eq("kind", "sound"),
   ]);
 
   const achievements = (achievementsRaw ?? []) as AchievementRow[];
@@ -145,6 +149,13 @@ export async function checkAndUnlockAchievements(
 
   const listeningCompletedCount = listeningProgress.filter((p) => p.status === "completed").length;
 
+  const speakingProgress = (speakingProgressRaw ?? []) as Array<{ task_id: number; status: string }>;
+  const speakingCompleted = speakingProgress.filter((p) => p.status === "completed");
+  const speakingCompletedCount = speakingCompleted.length;
+  const soundTaskIds = ((soundTasksRaw ?? []) as Array<{ id: number }>).map((t) => t.id);
+  const speakingDoneIds = new Set(speakingCompleted.map((p) => p.task_id));
+  const allSoundDrillsDone = soundTaskIds.length > 0 && soundTaskIds.every((id) => speakingDoneIds.has(id));
+
   // Doorzetter: most recent prior activity (before today) was 3+ days ago.
   const comebackAfterGap = (() => {
     const today = getAmsterdamDate();
@@ -198,6 +209,15 @@ export async function checkAndUnlockAchievements(
     if (listeningCompletedCount >= 1) unlock("eerste_luister");
     if (listeningCompletedCount >= 5) unlock("luisteraar");
     if (ctx.score === 100) unlock("perfect_gehoor");
+  }
+
+  // Speaking achievements
+  if (ctx.track === "speaking") {
+    if (speakingCompletedCount >= 1) unlock("eerste_woorden");
+    if (speakingCompletedCount >= 10) unlock("spreker");
+    if (speakingCompletedCount >= 25) unlock("prater");
+    if (allSoundDrillsDone) unlock("klankmeester");
+    if (ctx.score >= 95) unlock("perfecte_uitspraak");
   }
 
   // Streak + vocab achievements apply to any track
