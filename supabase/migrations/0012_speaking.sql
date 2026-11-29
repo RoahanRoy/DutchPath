@@ -12,6 +12,12 @@
 -- never uploaded or stored: only the numeric results land in
 -- user_speaking_attempts. user_speech_usage + claim_speech_session cap how many
 -- tokens a user can mint per (Amsterdam) day, which bounds Azure spend.
+--
+-- Applied 2026-11-29 via the Supabase MCP as two entries, `0012_speaking`
+-- (sections 1–4 and 6–8) and `0012_speaking_track_stats` (section 5), without the
+-- `drop policy if exists` lines: the connector auto-declines statements it
+-- deems destructive, and on that fresh schema the drops were no-ops. This file
+-- stays the single, re-runnable source.
 
 begin;
 
