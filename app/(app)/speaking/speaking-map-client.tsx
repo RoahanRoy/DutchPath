@@ -64,11 +64,9 @@ const KIND_TONE: Record<SpeakingTaskKind, "co" | "or" | "gr"> = {
 export function SpeakingMapClient({
   tasks,
   tricky,
-  scoringEnabled,
 }: {
   tasks: SpeakingTaskSummary[];
   tricky: TrickySound[];
-  scoringEnabled: boolean;
 }) {
   const { isDark } = useTheme();
   const c = getColors(isDark);
@@ -101,9 +99,7 @@ export function SpeakingMapClient({
           </div>
           <div style={{ fontSize: 13, lineHeight: 1.5, color: c.ink70, marginTop: 8 }}>
             Train the sounds English doesn&apos;t have, then use them at the bakery, the GP and the coffee machine.
-            {scoringEnabled
-              ? " Every phrase gets a pronunciation score, word by word."
-              : " Record yourself and compare with a native speaker."}
+            Say each phrase out loud and see, word by word, what came across.
           </div>
           {current && (
             <Link

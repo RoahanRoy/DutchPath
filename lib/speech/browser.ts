@@ -1,0 +1,155 @@
+"use client";
+
+import { SpeechError, type PronResult, type SpeechErrorCode } from "./types";
+import { scoreAgainstReference } from "./match";
+
+/**
+ * Free pronunciation feedback from the browser's built-in speech recognition
+ * (Web Speech API, nl-NL): Chrome / Edge send audio to Google, Safari to
+ * Apple. Firefox has none, so `browserRecognitionSupported()` is false there
+ * and the recorder falls back to compare-by-ear.
+ *
+ * What it measures: whether a Dutch recogniser understood each word, not how
+ * each sound was articulated. A word it heard is "understood" (100), a word
+ * it didn't is not (0); the score is the share understood. Recognisers lean
+ * on context, so this is generous: a near-miss in a predictable sentence can
+ * still pass. Sound-level grading needs the Azure engine.
+ */
+
+type SRAlternative = { transcript: string; confidence: number };
+type SRResult = ArrayLike<SRAlternative> & { isFinal: boolean };
+type SRResultEvent = { resultIndex: number; results: ArrayLike<SRResult> };
+type SRErrorEvent = { error: string; message?: string };
+interface SR {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onstart: (() => void) | null;
+  onresult: ((e: SRResultEvent) => void) | null;
+  onerror: ((e: SRErrorEvent) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+type SRCtor = new () => SR;
+
+function recognitionCtor(): SRCtor | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { SpeechRecognition?: SRCtor; webkitSpeechRecognition?: SRCtor };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+let blocked = false;
+
+export function browserRecognitionSupported(): boolean {
+  return !blocked && recognitionCtor() !== null;
+}
+
+/** Stop offering browser scoring for the rest of the page's life. */
+export function blockBrowserRecognition() {
+  blocked = true;
+}
+
+function mapError(error: string): SpeechErrorCode {
+  switch (error) {
+    case "not-allowed":
+      return "denied";
+    case "service-not-allowed":
+    case "language-not-supported":
+    case "audio-capture":
+      return "unsupported";
+    case "network":
+      return "network";
+    default: // no-speech, aborted
+      return "no_speech";
+  }
+}
+
+export function recognizeInBrowser(opts: {
+  referenceText: string;
+  onListening?: () => void;
+}): { result: Promise<PronResult>; stop: () => void } {
+  const Ctor = recognitionCtor();
+  if (!Ctor) {
+    return { result: Promise.reject(new SpeechError("unsupported")), stop: () => {} };
+  }
+
+  const rec = new Ctor();
+  rec.lang = "nl-NL";
+  rec.continuous = false;
+  rec.interimResults = false;
+  rec.maxAlternatives = 5;
+
+  // One entry per final result segment; each holds that segment's alternatives.
+  const segments: string[][] = [];
+
+  const result = new Promise<PronResult>((resolve, reject) => {
+    let settled = false;
+    const settle = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      fn();
+    };
+
+    rec.onstart = () => opts.onListening?.();
+    rec.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (!r.isFinal) continue;
+        const alts: string[] = [];
+        for (let j = 0; j < r.length; j++) if (r[j]?.transcript) alts.push(r[j].transcript);
+        if (alts.length) segments.push(alts);
+      }
+    };
+    rec.onerror = (e) => {
+      const code = mapError(e.error);
+      if (code === "no_speech" && segments.length > 0) return; // onend will score it
+      settle(() => reject(new SpeechError(code, e.message)));
+    };
+    rec.onend = () =>
+      settle(() => {
+        if (segments.length === 0) {
+          reject(new SpeechError("no_speech"));
+          return;
+        }
+        // A single segment: try each alternative. Several: join the best of each.
+        const candidates =
+          segments.length === 1 ? segments[0] : [segments.map((alts) => alts[0]).join(" ")];
+        let best: { pron: number; words: PronResult["words"]; heard: string } | null = null;
+        for (const heard of candidates) {
+          const scored = scoreAgainstReference(opts.referenceText, heard);
+          if (!best || scored.pron > best.pron) best = { ...scored, heard };
+        }
+        resolve({
+          engine: "browser",
+          pron: best!.pron,
+          accuracy: best!.pron,
+          fluency: null,
+          completeness: null,
+          words: best!.words,
+          recognized: best!.heard,
+        });
+      });
+  });
+
+  try {
+    rec.start();
+  } catch {
+    // start() throws if a previous session is still closing; onend/onerror
+    // will not fire, so surface it as a retryable miss.
+    return { result: Promise.reject(new SpeechError("no_speech")), stop: () => {} };
+  }
+
+  return {
+    result,
+    stop: () => {
+      try {
+        rec.stop();
+      } catch {
+        // already stopped
+      }
+    },
+  };
+}

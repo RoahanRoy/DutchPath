@@ -42,7 +42,9 @@ export default async function SpeakingTaskPage({
       progress={(progressRaw as UserSpeakingProgress | null) ?? null}
       userId={userId}
       nextTaskId={nextTaskId}
-      scoringEnabled={Boolean(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION)}
+      // Azure is an optional upgrade; without it the recorder uses the
+      // browser's free built-in speech recognition.
+      azureEnabled={Boolean(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION)}
     />
   );
 }

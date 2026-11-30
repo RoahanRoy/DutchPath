@@ -1,12 +1,19 @@
 import type { SpeakingWordResult } from "@/lib/supabase/types";
 
-/** Normalised Azure Pronunciation Assessment result for one utterance. */
+/**
+ * One scored utterance, from either engine:
+ *  - azure:   Pronunciation Assessment — per-word accuracy of the sounds
+ *  - browser: built-in speech recognition — per-word understood (100) or not (0)
+ */
 export type PronResult = {
-  /** overall pronunciation score, 0–100 */
+  engine: "azure" | "browser";
+  /** overall score, 0–100 */
   pron: number;
   accuracy: number;
-  fluency: number;
-  completeness: number;
+  /** Azure only */
+  fluency: number | null;
+  /** Azure only */
+  completeness: number | null;
   words: SpeakingWordResult[];
   /** what the recogniser heard */
   recognized: string;

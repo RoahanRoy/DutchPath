@@ -33,7 +33,7 @@ GOOGLE_APPLICATION_CREDENTIALS=./gcp-key.json \
 
 `npm run seed:*` / `npm run generate:*` are the same scripts via `tsx`, but only work if the env vars are already exported. Audio generation additionally needs `ffmpeg`/`ffprobe` on PATH (`brew install ffmpeg`); it discovers Homebrew paths itself, or honours `FFMPEG_PATH`/`FFPROBE_PATH`.
 
-Env vars in use: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server/scripts only), `GOOGLE_APPLICATION_CREDENTIALS`, `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` (server only; speaking scores degrade to self-compare when unset).
+Env vars in use: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server/scripts only), `GOOGLE_APPLICATION_CREDENTIALS`, `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` (server only, optional: speaking falls back to free browser feedback when unset).
 
 Migrations in `supabase/migrations/` are applied via the Supabase MCP tools or dashboard — there is no local Supabase CLI stack.
 
@@ -101,7 +101,7 @@ Achievement titles come from the Supabase `achievements` table (stored in Dutch)
 
 ## Text-to-Speech
 
-All listening audio uses Google Cloud TTS **Chirp3-HD** voices (Dutch: `nl-NL-Chirp3-HD-Charon` (male), `nl-NL-Chirp3-HD-Kore` (female A), `nl-NL-Chirp3-HD-Leda` (female B)). Do not introduce Wavenet, Neural2, or Standard voices in new seed scripts or audio generation paths. Chirp3-HD rejects SSML and the `pitch` parameter — [scripts/generate-listening-audio.ts](scripts/generate-listening-audio.ts) already handles this; preserve that behavior.
+All listening audio uses Google Cloud TTS **Chirp3-HD** voices (the speaking track is the one exception: see below) (Dutch: `nl-NL-Chirp3-HD-Charon` (male), `nl-NL-Chirp3-HD-Kore` (female A), `nl-NL-Chirp3-HD-Leda` (female B)). Do not introduce Wavenet, Neural2, or Standard voices in new seed scripts or audio generation paths. Chirp3-HD rejects SSML and the `pitch` parameter — [scripts/generate-listening-audio.ts](scripts/generate-listening-audio.ts) already handles this; preserve that behavior.
 
 Audio is synthesized per row, dialogues concatenated turn-by-turn with ffmpeg, uploaded to the `listening-audio` Storage bucket at `{level}/week-{n}/{id}.mp3` with a 1-year cache header, and the public URL written back to the row. Rows with a non-null `audio_url` are skipped unless `--force`.
 
@@ -164,9 +164,15 @@ Everyday spoken Dutch + accent coaching, under `app/(app)/speaking/`.
 - **Not level-branched and never hidden.** One curriculum ordered by `(unit, position)`; `cefr` is a display label. Speaking pages read neither `current_level` nor any `*_exam_completed` flag — it's the track that outlives the exams.
 - Tables (migration `0012_speaking.sql`): reference `speaking_tasks` (`kind` = `sound` | `phrases` | `roleplay`) and `speaking_items` (`role` = `model` | `partner` | `user`; only non-partner items are scored); user-scoped `user_speaking_progress`, append-only `user_speaking_attempts` (scores + per-word results, **no audio**), and `user_speech_usage`. Read the curriculum through `getSpeakingCurriculum()` in `lib/supabase/reference.ts`.
 - Availability is positional, like writing/listening. Completion mirrors the standard flow with `increment_track_stats(p_track => 'speaking')`, and XP is `xp_reward × max(score, 50)%`.
-- **Scoring** is Azure Speech Pronunciation Assessment (nl-NL), called from the browser (`lib/speech/assess.ts`, SDK dynamic-imported). The browser gets a 10-minute token from `POST /api/speech/token`, the app's only route handler, which exists so `AZURE_SPEECH_KEY` never reaches the client. Each token mint is counted by the `claim_speech_session` RPC (15/day per user, Amsterdam date). Mic audio streams browser → Azure; it never touches our server and is never stored. The "play mine" clip is an in-memory blob.
-- `components/speaking/pronunciation-recorder.tsx` is the shared record/score/compare unit and imports no Supabase client. On any scoring failure (no key, quota, network, consent declined) it falls back to self-compare mode, so practice is never blocked.
-- "Tricky sounds" come from spelling-based detection in `lib/speech/sounds.ts` (shared with the seed script) applied to Azure's per-word accuracy. No phoneme alphabet is relied on.
-- Content: `scripts/seed-speaking.ts` (idempotent on `(unit, position)`), then `scripts/generate-speaking-audio.ts` (normal 0.95 + slow 0.7 rate, Chirp3-HD) into the public `speaking-audio` bucket at `u{unit}/t{task}/{item}[-slow].mp3`. TTS/ffmpeg helpers live in `scripts/lib/tts.ts`, shared with the listening generator.
+- **Zero-cost by default.** The owner chose not to pay for speech services, so the default stack uses only what's built into the browser. Paid engines are optional upgrades that switch on by configuration. Don't make them required.
+- **Feedback engine**, picked per attempt in `components/speaking/pronunciation-recorder.tsx`, first available wins:
+  1. **Azure** Pronunciation Assessment (`lib/speech/assess.ts`), only when `AZURE_SPEECH_KEY` is set. Real per-word sound accuracy. The browser gets a 10-minute token from `POST /api/speech/token`, the app's only route handler, which exists so the key never reaches the client. `claim_speech_session` caps mints at 15/day per user (Amsterdam date).
+  2. **Browser** speech recognition (`lib/speech/browser.ts`, Web Speech API, nl-NL; Chrome/Edge/Safari). Free, and the default. A word is "understood" (100) or not (0); the score is the share understood. It's generous, because recognisers use context. `lib/speech/match.ts` aligns what was heard with the reference: exact match after normalisation (minimal pairs must fail), digits match number words, split compounds are re-joined. On phones the recogniser runs without a parallel recording, since they fight over the mic.
+  3. **Self-compare**: record and play back against the native audio (Firefox, mic-less cases, declined consent, any engine failure). Practice is never blocked.
+- **Native audio** is the device's own Dutch voice (`lib/speech/voice.ts`, speechSynthesis, normal 0.95 / slow 0.7) whenever an item's `audio_url` is null, which is the default. `scripts/generate-speaking-audio.ts` can pre-render Chirp3-HD files into the public `speaking-audio` bucket, but it needs GCP billing enabled, so it hasn't been run. iOS only allows speech from a tap, so the player primes it in the Start handler.
+- Nothing audio-related is stored: no recordings, no uploads. Only scores and per-word results go into `user_speaking_attempts`. Each engine asks for consent once (localStorage `dp-speech-consent`), naming where the audio goes.
+- `components/speaking/pronunciation-recorder.tsx` imports no Supabase client.
+- "Tricky sounds" come from spelling-based detection in `lib/speech/sounds.ts` (shared with the seed script) applied to per-word results from either engine. No phoneme alphabet is relied on.
+- Content: `scripts/seed-speaking.ts` (idempotent on `(unit, position)`; seeded 2026-11-29: 30 tasks, 200 items). TTS/ffmpeg helpers live in `scripts/lib/tts.ts`, shared with the listening generator.
 - Achievements: `eerste_woorden`, `spreker`, `prater`, `klankmeester`, `perfecte_uitspraak`.
 

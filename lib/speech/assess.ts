@@ -82,6 +82,7 @@ export function assessPronunciation(opts: {
           }));
           settle(() =>
             resolve({
+              engine: "azure",
               pron: Math.round(pr.pronunciationScore ?? 0),
               accuracy: Math.round(pr.accuracyScore ?? 0),
               fluency: Math.round(pr.fluencyScore ?? 0),

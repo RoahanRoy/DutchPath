@@ -14,6 +14,7 @@ import { KIND_LABELS, KIND_ICONS } from "../speaking-map-client";
 import { getAmsterdamDate } from "@/lib/utils";
 import { checkAndUnlockAchievements } from "@/lib/achievements";
 import type { ItemOutcome } from "@/lib/speech/types";
+import { primeSpeech, speakDutch, stopSpeaking, warmDutchVoices } from "@/lib/speech/voice";
 import type { SpeakingItem, SpeakingTaskWithItems, UserSpeakingProgress } from "@/lib/supabase/types";
 
 interface Props {
@@ -21,7 +22,8 @@ interface Props {
   progress: UserSpeakingProgress | null;
   userId: string;
   nextTaskId: number | null;
-  scoringEnabled: boolean;
+  /** server has an Azure key; otherwise the recorder uses free browser feedback */
+  azureEnabled: boolean;
 }
 
 type Phase = "intro" | "practice" | "saving" | "review";
@@ -39,6 +41,15 @@ function rich(text: string): ReactNode[] {
   );
 }
 
+/**
+ * Wall-clock read for session timing. Only ever called from event handlers
+ * and completion callbacks; kept outside the component so the React Compiler
+ * doesn't mistake those (reachable from async callbacks) for render code.
+ */
+function nowMs(): number {
+  return Date.now();
+}
+
 function stars(score: number | null): number {
   if (score === null) return 0;
   if (score >= 90) return 3;
@@ -47,7 +58,7 @@ function stars(score: number | null): number {
   return 0;
 }
 
-export function SpeakingPlayer({ task, progress, userId, nextTaskId, scoringEnabled }: Props) {
+export function SpeakingPlayer({ task, progress, userId, nextTaskId, azureEnabled }: Props) {
   const { isDark } = useTheme();
   const c = getColors(isDark);
   const supabase = useMemo(() => createClient(), []);
@@ -68,37 +79,78 @@ export function SpeakingPlayer({ task, progress, userId, nextTaskId, scoringEnab
   const startedAtRef = useRef(0);
   const partnerAudioRef = useRef<HTMLAudioElement | null>(null);
   const [partnerPlaying, setPartnerPlaying] = useState(false);
-
-  /* ── role-play partner audio ── */
-  const playPartner = (item: SpeakingItem) => {
-    const el = partnerAudioRef.current;
-    if (!el || !item.audio_url) return;
-    el.src = item.audio_url;
-    el.currentTime = 0;
-    el.play().then(() => setPartnerPlaying(true)).catch(() => setPartnerPlaying(false));
-  };
+  // Mirrors of state read from async callbacks (audio/speech ends), so those
+  // never act on a stale render's values.
+  const cursorRef = useRef(0);
+  const phaseRef = useRef<Phase>("intro");
+  const outcomesRef = useRef<Record<number, ItemOutcome>>({});
+  const playGenRef = useRef(0);
 
   useEffect(() => {
-    return () => partnerAudioRef.current?.pause();
+    phaseRef.current = phase;
+  }, [phase]);
+
+  useEffect(() => {
+    void warmDutchVoices();
+    return () => {
+      partnerAudioRef.current?.pause();
+      stopSpeaking();
+    };
   }, []);
 
+  /** Plays a file to its end; resolves on end, pause or error. */
+  const playFile = (url: string): Promise<void> => {
+    if (!partnerAudioRef.current) partnerAudioRef.current = new Audio();
+    const el = partnerAudioRef.current;
+    el.pause();
+    el.src = url;
+    el.currentTime = 0;
+    return new Promise((resolve) => {
+      el.onended = () => resolve();
+      el.onpause = () => resolve();
+      el.onerror = () => resolve();
+      el.play().catch(() => resolve());
+    });
+  };
+
+  /**
+   * Speaks a partner line: the generated file if there is one, otherwise the
+   * device's Dutch voice (a different one from the learner's model line where
+   * the device has two). With `advanceFrom`, moves on once it finishes —
+   * unless something else has started playing or the cursor moved meanwhile.
+   */
+  const playPartner = (item: SpeakingItem, advanceFrom: number | null) => {
+    partnerAudioRef.current?.pause();
+    stopSpeaking();
+    const gen = ++playGenRef.current;
+    setPartnerPlaying(true);
+    const done = item.audio_url ? playFile(item.audio_url) : speakDutch(item.text_nl, { variant: 1 });
+    void done.then(() => {
+      if (playGenRef.current !== gen) return;
+      setPartnerPlaying(false);
+      if (advanceFrom === null) return;
+      setTimeout(() => {
+        if (playGenRef.current === gen && cursorRef.current === advanceFrom && phaseRef.current === "practice") {
+          advanceRoleplay(advanceFrom);
+        }
+      }, 350);
+    });
+  };
+
   const begin = () => {
-    startedAtRef.current = Date.now();
+    startedAtRef.current = nowMs();
+    outcomesRef.current = {};
     setOutcomes({});
+    cursorRef.current = 0;
     setCursor(0);
     setSummary(null);
+    phaseRef.current = "practice";
     setPhase("practice");
-    if (isRoleplay) {
-      // Create + first-play the shared element inside the tap, which is what
-      // unlocks later autoplay on iOS Safari.
-      if (!partnerAudioRef.current) {
-        const el = new Audio();
-        el.addEventListener("ended", () => setPartnerPlaying(false));
-        el.addEventListener("pause", () => setPartnerPlaying(false));
-        partnerAudioRef.current = el;
-      }
-      if (items[0]?.role === "partner") playPartner(items[0]);
-    }
+    // iOS only lets speech start from a tap; whatever speaks first inside this
+    // one unlocks it for the session. A role-play opens with the partner, so
+    // that line does it; drills autoplay later, so prime with a silent one.
+    if (isRoleplay && items[0]?.role === "partner") playPartner(items[0], 0);
+    else primeSpeech();
   };
 
   const advanceRoleplay = (from: number) => {
@@ -107,34 +159,24 @@ export function SpeakingPlayer({ task, progress, userId, nextTaskId, scoringEnab
       void finish();
       return;
     }
+    cursorRef.current = next;
     setCursor(next);
-    if (items[next].role === "partner") playPartner(items[next]);
+    if (items[next].role === "partner") playPartner(items[next], next);
   };
 
-  // Partner line finished playing → move on by itself.
-  useEffect(() => {
-    if (!isRoleplay || phase !== "practice") return;
-    const el = partnerAudioRef.current;
-    if (!el) return;
-    const onEnded = () => {
-      const current = items[cursor];
-      if (current?.role === "partner") setTimeout(() => advanceRoleplay(cursor), 350);
-    };
-    el.addEventListener("ended", onEnded);
-    return () => el.removeEventListener("ended", onEnded);
-    // advanceRoleplay is recreated every render; cursor/phase are the real deps.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cursor, phase, isRoleplay]);
-
   const recordOutcome = (itemId: number, o: ItemOutcome) => {
-    setOutcomes((prev) => ({ ...prev, [itemId]: o }));
+    outcomesRef.current = { ...outcomesRef.current, [itemId]: o };
+    setOutcomes(outcomesRef.current);
   };
 
   /* ── completion: mirror listening-player's order exactly ── */
-  const finish = async (latest?: { itemId: number; outcome: ItemOutcome }) => {
+  const finish = async () => {
+    phaseRef.current = "saving";
     setPhase("saving");
+    playGenRef.current++;
     partnerAudioRef.current?.pause();
-    const all = latest ? { ...outcomes, [latest.itemId]: latest.outcome } : outcomes;
+    stopSpeaking();
+    const all = outcomesRef.current;
 
     const scoredPron = spoken
       .map((i) => all[i.id])
@@ -145,7 +187,7 @@ export function SpeakingPlayer({ task, progress, userId, nextTaskId, scoringEnab
     const xpAwarded = Math.round((task.xp_reward * Math.max(score ?? 50, 50)) / 100);
     const now = new Date().toISOString();
     const today = getAmsterdamDate();
-    const elapsedSeconds = Math.floor((Date.now() - startedAtRef.current) / 1000);
+    const elapsedSeconds = Math.floor((nowMs() - startedAtRef.current) / 1000);
 
     const sb = supabase as unknown as {
       from: (t: string) => {
@@ -289,11 +331,6 @@ export function SpeakingPlayer({ task, progress, userId, nextTaskId, scoringEnab
             </div>
           )}
 
-          {!scoringEnabled && (
-            <div style={{ fontSize: 12.5, color: c.ink70, background: c.sunk, borderRadius: 12, padding: "10px 12px" }}>
-              Automatic scoring is off. You&apos;ll record yourself and compare with the native speaker.
-            </div>
-          )}
 
           <button type="button" onClick={begin} style={primaryButton(c)}>
             Start · {spoken.length} {isRoleplay ? "lines" : "to say"}
@@ -444,16 +481,16 @@ export function SpeakingPlayer({ task, progress, userId, nextTaskId, scoringEnab
             translation={item.text_en}
             audioUrl={item.audio_url}
             audioSlowUrl={item.audio_slow_url}
-            scoringEnabled={scoringEnabled}
+            azureEnabled={azureEnabled}
             autoPlay
             continueLabel={last ? "Finish" : "Next"}
             onDone={(o) => {
+              recordOutcome(item.id, o);
               if (last) {
-                recordOutcome(item.id, o);
-                void finish({ itemId: item.id, outcome: o });
+                void finish();
               } else {
-                recordOutcome(item.id, o);
-                setCursor((n) => n + 1);
+                cursorRef.current = cursor + 1;
+                setCursor(cursor + 1);
               }
             }}
           />
@@ -477,16 +514,16 @@ export function SpeakingPlayer({ task, progress, userId, nextTaskId, scoringEnab
       <div style={{ padding: "18px 20px calc(var(--app-safe-bottom, 0px) + 20px)", display: "flex", flexDirection: "column", gap: 10 }}>
         {/* Conversation so far */}
         {items.slice(0, cursor).map((it) => (
-          <Bubble key={it.id} c={c} item={it} outcome={outcomes[it.id]} partnerName={task.partner?.name} onReplay={() => playPartner(it)} />
+          <Bubble key={it.id} c={c} item={it} outcome={outcomes[it.id]} partnerName={task.partner?.name} onReplay={() => playPartner(it, null)} />
         ))}
 
         {current && current.role === "partner" && (
           <div className="fm-fade-up" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <Bubble c={c} item={current} partnerName={task.partner?.name} speaking={partnerPlaying} onReplay={() => playPartner(current)} />
+            <Bubble c={c} item={current} partnerName={task.partner?.name} speaking={partnerPlaying} onReplay={() => playPartner(current, cursor)} />
             {current.note_en && <NoteLine c={c}>{current.note_en}</NoteLine>}
             {!partnerPlaying && (
               <button type="button" onClick={() => advanceRoleplay(cursor)} style={secondaryButton(c, { compact: true })}>
-                {current.audio_url ? "Continue" : "Continue (no audio)"}
+                Continue
               </button>
             )}
           </div>
@@ -506,15 +543,14 @@ export function SpeakingPlayer({ task, progress, userId, nextTaskId, scoringEnab
               translation={current.text_en}
               audioUrl={current.audio_url}
               audioSlowUrl={current.audio_slow_url}
-              scoringEnabled={scoringEnabled}
+              azureEnabled={azureEnabled}
               hideText={mode === "memory"}
               miscue={mode === "memory"}
               minScore={ROLEPLAY_MIN_SCORE}
               continueLabel={cursor === items.length - 1 ? "Finish" : "Continue"}
               onDone={(o) => {
                 recordOutcome(current.id, o);
-                if (cursor === items.length - 1) void finish({ itemId: current.id, outcome: o });
-                else advanceRoleplay(cursor);
+                advanceRoleplay(cursor);
               }}
             />
           </Card>
@@ -566,7 +602,7 @@ function Bubble({
         <div style={{ fontFamily: font.body, fontSize: 17, lineHeight: 1.35, color: c.ink }}>{item.text_nl}</div>
         <div style={{ fontSize: 12, color: c.ink45, marginTop: 3 }}>{item.text_en}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, justifyContent: mine ? "flex-end" : "flex-start" }}>
-          {!mine && item.audio_url && (
+          {!mine && (
             <button
               type="button"
               onClick={onReplay}

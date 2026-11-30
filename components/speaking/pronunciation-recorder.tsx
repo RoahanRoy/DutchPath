@@ -6,36 +6,56 @@ import { font } from "@/lib/use-theme";
 import { Chip, Kicker, ghostButton, primaryButton, secondaryButton } from "@/components/ui/screen";
 import { assessPronunciation } from "@/lib/speech/assess";
 import { blockScoring, scoringBlocked } from "@/lib/speech/token";
+import { blockBrowserRecognition, browserRecognitionSupported, recognizeInBrowser } from "@/lib/speech/browser";
+import {
+  NORMAL_RATE, SLOW_RATE, dutchVoiceStatus, speakDutch, stopSpeaking, warmDutchVoices,
+} from "@/lib/speech/voice";
 import { SpeechError, type ItemOutcome, type PronResult, type SpeechErrorCode } from "@/lib/speech/types";
 
 /**
- * One "say it" exercise: listen to the native audio, record yourself, get a
- * per-word pronunciation score (Azure) — or, when scoring is unavailable,
- * compare your recording with the native one by ear.
+ * One "say it" exercise: listen to the native version, say it, get per-word
+ * feedback — or compare your recording with the native one by ear.
+ *
+ * Feedback engine, chosen per attempt, first available wins:
+ *   1. azure   — Azure Pronunciation Assessment, only when the server has a key
+ *   2. browser — the browser's free built-in speech recognition (Chrome, Edge,
+ *                Safari): did a Dutch recogniser understand each word?
+ *   3. self    — record, then play yours against the native version
+ *
+ * Native audio is the item's pre-generated file when it has one, otherwise
+ * the device's own Dutch voice (free, nothing stored).
  *
  * Imports no Supabase client: the player that hosts it owns persistence and
  * gets the best attempt back through `onDone`.
  *
- * Privacy: when scoring, mic audio streams from the browser straight to Azure
- * (consented once, remembered in localStorage). The "play mine" recording is
- * an in-memory blob that never leaves the device.
+ * Privacy: scoring engines see the audio while you speak (consented once per
+ * engine, remembered in localStorage); nothing is stored. The "play mine" clip
+ * is an in-memory blob that never leaves the device.
  */
 
 const CONSENT_KEY = "dp-speech-consent";
 const SELF_CHECK_MAX_MS = 15_000;
 const SCORED_MAX_MS = 20_000;
 
+type Engine = "azure" | "browser" | "self";
 type Phase = "idle" | "consent" | "starting" | "listening" | "scoring" | "result" | "selfcheck";
 type Playing = "native" | "slow" | "mine" | null;
 
 const MESSAGES: Record<SpeechErrorCode, string> = {
-  unconfigured: "Automatic scoring isn't switched on yet. Compare your recording with the native one.",
+  unconfigured: "Automatic feedback isn't available here. Compare your recording with the native one.",
   quota: "You've used today's scoring allowance. Compare by ear for now; it resets tomorrow.",
   unauthenticated: "Your session expired. Refresh the page to get scoring back.",
-  network: "Scoring is unavailable right now. Compare your recording with the native one.",
+  network: "Feedback is unavailable right now (no connection?). Compare your recording with the native one.",
   no_speech: "Didn't catch that. Tap the mic and say the phrase out loud.",
   denied: "Microphone access is blocked. Allow it in your browser settings and try again.",
-  unsupported: "This browser can't record audio. Try a recent Chrome, Safari or Firefox.",
+  unsupported: "This browser can't check Dutch speech. Compare your recording with the native one. Chrome, Edge and Safari give word-by-word feedback.",
+};
+
+const CONSENT_TEXT: Record<Exclude<Engine, "self">, string> = {
+  azure:
+    "To score your pronunciation, your voice is sent to Microsoft Azure Speech while you speak. It isn't stored, by us or for training. Only your scores are saved.",
+  browser:
+    "Feedback uses your browser's built-in speech recognition, so your voice goes to Google (Chrome, Edge) or Apple (Safari) while you speak. DutchPath doesn't receive or store it. Only your scores are saved.",
 };
 
 export function scoreTone(c: Palette, score: number) {
@@ -44,19 +64,44 @@ export function scoreTone(c: Palette, score: number) {
   return { fg: c.rd, bg: c.rdSoft };
 }
 
-function readConsent(): boolean {
+function verdict(r: PronResult): string {
+  if (r.engine === "browser") {
+    if (r.pron === 100) return "Perfectly understood";
+    if (r.pron >= 80) return "Clearly understood";
+    if (r.pron >= 60) return "Mostly understood";
+    return "Hard to understand";
+  }
+  if (r.pron >= 90) return "Native-like!";
+  if (r.pron >= 80) return "Very good";
+  if (r.pron >= 60) return "Almost there";
+  return "Keep practising";
+}
+
+function readConsent(engine: Engine): boolean {
   try {
-    return localStorage.getItem(CONSENT_KEY) === "1";
+    return (localStorage.getItem(CONSENT_KEY) ?? "").split(",").includes(engine);
   } catch {
     return false;
   }
 }
-function writeConsent() {
+function writeConsent(engine: Engine) {
   try {
-    localStorage.setItem(CONSENT_KEY, "1");
+    const have = (localStorage.getItem(CONSENT_KEY) ?? "").split(",").filter(Boolean);
+    if (!have.includes(engine)) localStorage.setItem(CONSENT_KEY, [...have, engine].join(","));
   } catch {
     // Consent still holds for this page view.
   }
+}
+
+/**
+ * Phone browsers hand the microphone to their speech recogniser exclusively,
+ * so recording alongside it can silence one or the other. On mobile the
+ * browser engine runs alone (no "play mine"); desktop does both.
+ */
+function isMobile(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
 export function PronunciationRecorder({
@@ -65,7 +110,7 @@ export function PronunciationRecorder({
   translation,
   audioUrl,
   audioSlowUrl,
-  scoringEnabled,
+  azureEnabled,
   miscue = false,
   hideText = false,
   minScore = 0,
@@ -76,10 +121,11 @@ export function PronunciationRecorder({
   c: Palette;
   referenceText: string;
   translation?: string;
+  /** pre-generated native audio; when null the device's Dutch voice is used */
   audioUrl: string | null;
   audioSlowUrl: string | null;
-  /** false when the server has no Azure key — go straight to self-compare */
-  scoringEnabled: boolean;
+  /** the server has an Azure key — prefer Azure scoring */
+  azureEnabled: boolean;
   miscue?: boolean;
   /** "from memory": keep the Dutch hidden until after the attempt */
   hideText?: boolean;
@@ -96,6 +142,9 @@ export function PronunciationRecorder({
   const [message, setMessage] = useState<string | null>(null);
   const [mineUrl, setMineUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState<Playing>(null);
+  const [consentFor, setConsentFor] = useState<Exclude<Engine, "self">>("browser");
+  // Native playback is possible with a file, or a Dutch device voice.
+  const [voiceOk, setVoiceOk] = useState(true);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -103,42 +152,66 @@ export function PronunciationRecorder({
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mineUrlRef = useRef<string | null>(null);
-  // How the current attempt is being captured, fixed when it starts.
-  const modeRef = useRef<"scored" | "self">("self");
-  const assessStopRef = useRef<(() => void) | null>(null);
+  const engineRef = useRef<Engine>("self");
+  const stopEngineRef = useRef<(() => void) | null>(null);
+  const playGenRef = useRef(0);
+
+  const hasNative = !!audioUrl || voiceOk;
 
   /* ── playback ── */
+  const stopPlayback = () => {
+    playGenRef.current++;
+    audioRef.current?.pause();
+    stopSpeaking();
+    setPlaying(null);
+  };
+
   const play = (kind: Exclude<Playing, null>) => {
-    const el = audioRef.current;
-    const src = kind === "native" ? audioUrl : kind === "slow" ? audioSlowUrl ?? audioUrl : mineUrlRef.current;
-    if (!el || !src) return;
     if (playing === kind) {
-      el.pause();
-      setPlaying(null);
+      stopPlayback();
       return;
     }
-    el.src = src;
+    stopPlayback();
+    const gen = playGenRef.current;
+    const finished = () => {
+      if (playGenRef.current === gen) setPlaying(null);
+    };
+
+    const fileSrc = kind === "native" ? audioUrl : kind === "slow" ? audioSlowUrl ?? audioUrl : mineUrlRef.current;
+    if (kind !== "mine" && !fileSrc) {
+      setPlaying(kind);
+      void speakDutch(referenceText, { rate: kind === "slow" ? SLOW_RATE : NORMAL_RATE }).then(finished);
+      return;
+    }
+    const el = audioRef.current;
+    if (!el || !fileSrc) return;
+    el.src = fileSrc;
     el.currentTime = 0;
+    // A file for "slow" that is really the normal one gets slowed down here.
+    el.playbackRate = kind === "slow" && !audioSlowUrl ? SLOW_RATE : 1;
     setPlaying(kind);
-    el.play().catch(() => setPlaying(null));
+    el.onended = finished;
+    el.play().catch(finished);
   };
 
   useEffect(() => {
     const el = new Audio();
     el.preload = "auto";
-    const onEnd = () => setPlaying(null);
-    el.addEventListener("ended", onEnd);
-    el.addEventListener("pause", onEnd);
     audioRef.current = el;
-    if (autoPlay && audioUrl) {
-      el.src = audioUrl;
-      el.play().then(() => setPlaying("native")).catch(() => {});
-    }
+
+    let cancelled = false;
+    void warmDutchVoices().then(() => {
+      if (cancelled) return;
+      const ok = dutchVoiceStatus() !== "none";
+      setVoiceOk(ok);
+      if (autoPlay && (audioUrl || ok)) play("native");
+    });
+
     return () => {
+      cancelled = true;
       el.pause();
-      el.removeEventListener("ended", onEnd);
-      el.removeEventListener("pause", onEnd);
-      assessStopRef.current?.();
+      stopSpeaking();
+      stopEngineRef.current?.();
       streamRef.current?.getTracks().forEach((t) => t.stop());
       if (timerRef.current) clearTimeout(timerRef.current);
       if (mineUrlRef.current) URL.revokeObjectURL(mineUrlRef.current);
@@ -158,6 +231,7 @@ export function PronunciationRecorder({
       };
       rec.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
+        if (blob.size === 0) return;
         if (mineUrlRef.current) URL.revokeObjectURL(mineUrlRef.current);
         const url = URL.createObjectURL(blob);
         mineUrlRef.current = url;
@@ -173,6 +247,7 @@ export function PronunciationRecorder({
   const endCapture = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = null;
+    stopEngineRef.current = null;
     const rec = recorderRef.current;
     if (rec && rec.state !== "inactive") rec.stop();
     recorderRef.current = null;
@@ -180,61 +255,73 @@ export function PronunciationRecorder({
     streamRef.current = null;
   };
 
-  const scoringActive = () => scoringEnabled && !scoringBlocked();
+  const pickEngine = (): Engine => {
+    if (azureEnabled && !scoringBlocked()) return "azure";
+    if (browserRecognitionSupported()) return "browser";
+    return "self";
+  };
 
-  const start = async () => {
-    setMessage(null);
-    audioRef.current?.pause();
+  /** Opens the mic for local recording; false (with a message) if refused. */
+  const openMic = async (): Promise<boolean> => {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setMessage(MESSAGES.unsupported);
-      return;
+      return false;
     }
-    if (scoringActive() && !readConsent()) {
-      setPhase("consent");
-      return;
-    }
-
-    setPhase("starting");
-    let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
       });
+      streamRef.current = stream;
+      startLocalRecording(stream);
+      return true;
     } catch (e) {
       const name = (e as { name?: string })?.name;
       setMessage(name === "NotAllowedError" || name === "SecurityError" ? MESSAGES.denied : MESSAGES.unsupported);
+      return false;
+    }
+  };
+
+  const start = async () => {
+    setMessage(null);
+    stopPlayback();
+
+    const engine = pickEngine();
+    if (engine !== "self" && !readConsent(engine)) {
+      setConsentFor(engine);
+      setPhase("consent");
+      return;
+    }
+    engineRef.current = engine;
+    setPhase("starting");
+
+    // Browser engine on a phone: the recogniser owns the mic, no local copy.
+    const needsMic = !(engine === "browser" && isMobile());
+    if (needsMic && !(await openMic())) {
       setPhase("idle");
       return;
     }
-    streamRef.current = stream;
-    startLocalRecording(stream);
 
-    if (!scoringActive()) {
-      modeRef.current = "self";
+    if (engine === "self") {
       setPhase("listening");
       timerRef.current = setTimeout(stop, SELF_CHECK_MAX_MS);
       return;
     }
 
-    modeRef.current = "scored";
     timerRef.current = setTimeout(stop, SCORED_MAX_MS);
+    const onListening = () => setPhase((p) => (p === "starting" ? "listening" : p));
     try {
-      const session = assessPronunciation({
-        referenceText,
-        stream,
-        miscue,
-        onListening: () => setPhase((p) => (p === "starting" ? "listening" : p)),
-      });
-      assessStopRef.current = session.stop;
+      const session =
+        engine === "azure"
+          ? assessPronunciation({ referenceText, stream: streamRef.current!, miscue, onListening })
+          : recognizeInBrowser({ referenceText, onListening });
+      stopEngineRef.current = session.stop;
       const result = await session.result;
-      assessStopRef.current = null;
       endCapture();
       setTries((n) => n + 1);
       setLast(result);
       setBest((b) => (!b || result.pron > b.pron ? result : b));
       setPhase("result");
     } catch (e) {
-      assessStopRef.current = null;
       endCapture();
       const code: SpeechErrorCode = e instanceof SpeechError ? e.code : "network";
       if (code === "no_speech") {
@@ -242,20 +329,27 @@ export function PronunciationRecorder({
         setPhase("idle");
         return;
       }
-      if (code === "unconfigured" || code === "quota") blockScoring(code);
+      if (code === "denied") {
+        setMessage(MESSAGES.denied);
+        setPhase("idle");
+        return;
+      }
+      // Don't keep asking an engine that can't work here.
+      if (engine === "azure" && (code === "unconfigured" || code === "quota")) blockScoring(code);
+      if (engine === "browser" && code === "unsupported") blockBrowserRecognition();
       setMessage(MESSAGES[code]);
       setTries((n) => n + 1);
       setPhase("selfcheck");
     }
   };
 
-  // Ends the utterance. In scoring mode this asks Azure to finalise what it
-  // has heard (the result then arrives through `start`); in self-compare mode
-  // it is the whole attempt.
+  // Ends the utterance. With a scoring engine this asks it to finalise what it
+  // heard (the result then arrives through `start`); in self mode it is the
+  // whole attempt.
   function stop() {
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = null;
-    if (modeRef.current === "self") {
+    if (engineRef.current === "self") {
       endCapture();
       setTries((n) => n + 1);
       setPhase("selfcheck");
@@ -264,7 +358,7 @@ export function PronunciationRecorder({
     setPhase("scoring");
     const rec = recorderRef.current;
     if (rec && rec.state !== "inactive") rec.stop();
-    assessStopRef.current?.();
+    stopEngineRef.current?.();
   }
 
   const retry = () => {
@@ -277,21 +371,11 @@ export function PronunciationRecorder({
   };
   const finishUnscored = () => onDone({ scored: false, tries });
 
-  /* ── render helpers ── */
+  /* ── render ── */
   const listeningNow = phase === "listening";
   const busy = phase === "starting" || phase === "scoring";
   const showText = !hideText || phase === "result" || phase === "selfcheck";
   const canContinue = best ? best.pron >= minScore : false;
-
-  const playButtons = (
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-      <PlayPill c={c} icon="volume_up" label="Native" active={playing === "native"} disabled={!audioUrl} onClick={() => play("native")} />
-      <PlayPill c={c} icon="slow_motion_video" label="Slow" active={playing === "slow"} disabled={!audioSlowUrl && !audioUrl} onClick={() => play("slow")} />
-      {mineUrl && (
-        <PlayPill c={c} icon="person" label="Mine" active={playing === "mine"} onClick={() => play("mine")} />
-      )}
-    </div>
-  );
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -314,27 +398,42 @@ export function PronunciationRecorder({
         )}
       </div>
 
-      {playButtons}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+        {hasNative && (
+          <>
+            <PlayPill c={c} icon="volume_up" label="Native" active={playing === "native"} onClick={() => play("native")} />
+            <PlayPill c={c} icon="slow_motion_video" label="Slow" active={playing === "slow"} onClick={() => play("slow")} />
+          </>
+        )}
+        {mineUrl && <PlayPill c={c} icon="person" label="Mine" active={playing === "mine"} onClick={() => play("mine")} />}
+      </div>
+      {!hasNative && (
+        <div style={{ fontSize: 11.5, color: c.ink45, textAlign: "center", marginTop: -10 }}>
+          This device has no Dutch voice installed, so there&apos;s no audio to listen to.
+        </div>
+      )}
 
-      {/* ── Consent (first scored use only) ── */}
+      {/* ── Consent (first use of each engine) ── */}
       {phase === "consent" && (
         <div className="fm-fade-up" style={{ background: c.coSoft, borderRadius: 16, padding: 16 }}>
           <Kicker c={c} color={c.coInk} style={{ marginBottom: 8 }}>Before you start</Kicker>
-          <div style={{ fontSize: 13.5, lineHeight: 1.5, color: c.ink }}>
-            To score your pronunciation, your voice is sent to Microsoft Azure Speech while you speak.
-            It isn&apos;t stored, by us or for training. Only your scores are saved.
-          </div>
+          <div style={{ fontSize: 13.5, lineHeight: 1.5, color: c.ink }}>{CONSENT_TEXT[consentFor]}</div>
           <div style={{ display: "flex", gap: 9, marginTop: 14 }}>
             <button
               type="button"
-              onClick={() => { writeConsent(); void start(); }}
+              onClick={() => { writeConsent(consentFor); void start(); }}
               style={primaryButton(c, { compact: true })}
             >
               OK, let&apos;s go
             </button>
             <button
               type="button"
-              onClick={() => { blockScoring("unconfigured"); setPhase("idle"); setMessage("Scoring is off. You'll compare recordings by ear."); }}
+              onClick={() => {
+                blockScoring("unconfigured");
+                blockBrowserRecognition();
+                setPhase("idle");
+                setMessage("Feedback is off. You'll compare your recording with the native one.");
+              }}
               style={secondaryButton(c, { compact: true })}
             >
               Compare by ear
@@ -369,7 +468,7 @@ export function PronunciationRecorder({
             {phase === "starting"
               ? "Getting ready…"
               : phase === "scoring"
-                ? "Scoring…"
+                ? "Checking…"
                 : listeningNow
                   ? "Listening. Speak now, tap to stop."
                   : tries > 0
@@ -391,19 +490,31 @@ export function PronunciationRecorder({
           <div style={{ display: "flex", alignItems: "center", gap: 14, justifyContent: "center" }}>
             <ScoreRing c={c} score={last.pron} />
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: scoreTone(c, last.pron).fg }}>
-                {last.pron >= 90 ? "Native-like!" : last.pron >= 80 ? "Very good" : last.pron >= 60 ? "Almost there" : "Keep practising"}
-              </div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: scoreTone(c, last.pron).fg }}>{verdict(last)}</div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                <Chip fg={c.ink70} bg={c.sunk}>Accuracy {last.accuracy}</Chip>
-                <Chip fg={c.ink70} bg={c.sunk}>Fluency {last.fluency}</Chip>
-                {miscue && <Chip fg={c.ink70} bg={c.sunk}>Complete {last.completeness}</Chip>}
+                {last.engine === "azure" ? (
+                  <>
+                    <Chip fg={c.ink70} bg={c.sunk}>Accuracy {last.accuracy}</Chip>
+                    {last.fluency !== null && <Chip fg={c.ink70} bg={c.sunk}>Fluency {last.fluency}</Chip>}
+                    {miscue && last.completeness !== null && <Chip fg={c.ink70} bg={c.sunk}>Complete {last.completeness}</Chip>}
+                  </>
+                ) : (
+                  <Chip fg={c.ink70} bg={c.sunk}>
+                    {last.words.filter((w) => w.accuracy === 100).length} of {last.words.length} words understood
+                  </Chip>
+                )}
               </div>
             </div>
           </div>
+          {last.engine === "browser" && last.pron < 100 && last.recognized && (
+            <div style={{ fontSize: 12.5, color: c.ink70, textAlign: "center" }}>
+              Heard: <span style={{ fontFamily: font.body, fontSize: 15, color: c.ink }}>&ldquo;{last.recognized}&rdquo;</span>
+            </div>
+          )}
           {last.words.some((w) => w.accuracy < 60 && w.errorType !== "Insertion") && (
             <div style={{ fontSize: 12.5, color: c.ink70, textAlign: "center" }}>
-              Play the slow version and focus on the <strong style={{ color: c.rd }}>red</strong> words.
+              {hasNative ? "Play the slow version and focus on the " : "Focus on the "}
+              <strong style={{ color: c.rd }}>red</strong> words.
             </div>
           )}
           <div style={{ display: "flex", gap: 9 }}>
@@ -430,7 +541,9 @@ export function PronunciationRecorder({
       {phase === "selfcheck" && (
         <div className="fm-fade-up" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ fontSize: 13, color: c.ink70, textAlign: "center" }}>
-            {mineUrl ? "Play yours, then the native version. How close is it?" : "Say it once more along with the native audio."}
+            {mineUrl
+              ? "Play yours, then the native version. How close is it?"
+              : "Listen to the native version and say it along with it."}
           </div>
           <div style={{ display: "flex", gap: 9 }}>
             <button type="button" onClick={retry} style={secondaryButton(c, { compact: true })}>
@@ -449,13 +562,12 @@ export function PronunciationRecorder({
 /* ── pieces ── */
 
 function PlayPill({
-  c, icon, label, active, disabled, onClick,
-}: { c: Palette; icon: string; label: string; active: boolean; disabled?: boolean; onClick: () => void }) {
+  c, icon, label, active, onClick,
+}: { c: Palette; icon: string; label: string; active: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled}
       className="tap-shrink"
       style={{
         display: "inline-flex", alignItems: "center", gap: 6,
@@ -464,8 +576,7 @@ function PlayPill({
         color: active ? c.co : c.ink70,
         borderRadius: 9999, padding: "8px 13px",
         fontFamily: font.headline, fontSize: 12.5, fontWeight: 600,
-        cursor: disabled ? "not-allowed" : "pointer",
-        opacity: disabled ? 0.4 : 1,
+        cursor: "pointer",
       }}
     >
       <span className="mso mso-fill" style={{ fontSize: 17 }}>{active ? "stop_circle" : icon}</span>
@@ -504,9 +615,9 @@ export function ScoreRing({ c, score, size = 64 }: { c: Palette; score: number; 
 }
 
 /**
- * The reference sentence with each word coloured by its accuracy. Azure
- * returns normalised words (lower-case, no punctuation); when they line up
- * one-to-one with the reference tokens we show the original spelling.
+ * The reference sentence with each word coloured by its score. Engines return
+ * normalised words (lower-case, no punctuation); when they line up one-to-one
+ * with the reference tokens we show the original spelling.
  */
 function ScoredWords({ c, referenceText, result }: { c: Palette; referenceText: string; result: PronResult }) {
   const tokens = referenceText.split(/\s+/).filter(Boolean);
@@ -522,7 +633,7 @@ function ScoredWords({ c, referenceText, result }: { c: Palette; referenceText: 
         return (
           <span key={i}>
             <span
-              title={omitted ? "Not heard" : `${w.accuracy}`}
+              title={omitted ? "Not heard" : result.engine === "browser" ? (w.accuracy === 100 ? "Understood" : "Not understood") : `${w.accuracy}`}
               style={{
                 color: tone.fg,
                 textDecoration: omitted ? "line-through" : "none",

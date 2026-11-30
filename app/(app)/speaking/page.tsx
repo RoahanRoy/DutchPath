@@ -89,11 +89,5 @@ export default async function SpeakingPage() {
     .sort((a, b) => a.avg - b.avg)
     .slice(0, 3);
 
-  return (
-    <SpeakingMapClient
-      tasks={tasks}
-      tricky={tricky}
-      scoringEnabled={Boolean(process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION)}
-    />
-  );
+  return <SpeakingMapClient tasks={tasks} tricky={tricky} />;
 }
