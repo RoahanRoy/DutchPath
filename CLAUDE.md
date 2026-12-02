@@ -89,6 +89,10 @@ Uniquely, KNM has no database tables — its ~40-question bank and two mock exam
 - **Styling is inline `style={{}}` objects driven by `getColors(isDark)` from [lib/use-theme.ts](lib/use-theme.ts)**, not Tailwind utility classes — Tailwind is loaded but used only for a few layout/responsive escapes (`md:hidden`, spacing). Each page declares its own local `const font = { headline: "'Plus Jakarta Sans'…", body: "'Noto Serif'…" }`. Colour tokens are duplicated as CSS variables in [app/globals.css](app/globals.css) for the light/dark `:root`/`.dark` blocks; keep the two in sync. [DESIGN.md](DESIGN.md) is the full MD3-derived design system.
 - Dark mode is a `dark` class on `<html>`, set pre-paint by an inline script in [app/layout.tsx](app/layout.tsx) and persisted to `localStorage`.
 - Icons are the self-hosted **Material Symbols** font (`<span className="mso">icon_name</span>`), subset into `public/fonts/`. `lucide-react` is present but used in one place only — prefer `mso`.
+  - **Any icon name the shipped subset doesn't contain renders as its literal name** (e.g. "graphic_eq" as text). After adding an icon:
+    1. Run `python3 scripts/subset-material-symbols.py` (needs `fonttools brotli`; it rebuilds the subset from `scripts/assets/`).
+    2. Bump `VERSION` in `public/sw.js`, because `/fonts/` is cached cache-first.
+  - This has been missed three times (Settle, the redesign, Speaking).
 - Animations are CSS classes (`fm-fade-up`, `fm-rise`, `tap-shrink`, …) that replaced framer-motion. Don't reintroduce a motion library.
 - All dates/streaks use Amsterdam time via `getAmsterdamDate()` / `getAmsterdamHour()` in [lib/utils.ts](lib/utils.ts), matching the Postgres functions' `Europe/Amsterdam` casts.
 - Vocabulary scheduling is SM-2 (`calculateNextReview` in [lib/utils.ts](lib/utils.ts)); a card is "mastered" at an interval ≥ 21 days.

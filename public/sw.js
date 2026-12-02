@@ -18,7 +18,7 @@
  * activate then drops every older cache.
  */
 
-const VERSION = "v7";
+const VERSION = "v8";
 const STATIC_CACHE = `dutchpath-static-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
 
