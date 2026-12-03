@@ -14,25 +14,35 @@ through the font's real ligature table, not assume name == glyph name.
 
 Usage:
     pip install fonttools brotli
-    python3 scripts/subset-material-symbols.py
+    python3 scripts/subset-material-symbols.py              # rebuild + stamp
+    python3 scripts/subset-material-symbols.py --stamp-only # re-stamp only
 
 Reads:  scripts/assets/material-symbols-outlined-full.woff2  (full source font)
 Writes: public/fonts/material-symbols-outlined.woff2          (served subset)
+Stamps: `?v=<content hash>` onto every reference to that file in STAMP_FILES
 
 Re-run this whenever you add a new icon to the UI.
+
+Why the stamp: the service worker serves /fonts/ cache-first, so an old worker
+kept answering with the old subset and new icons rendered as their names until
+the user reloaded. A URL that changes with the font's bytes can never be
+answered from a stale cache entry, so the first page load after a deploy
+already gets the new font.
 """
+import hashlib
 import re
 import string
 import sys
 from pathlib import Path
 
-from fontTools.ttLib import TTFont
-from fontTools.subset import Subsetter, Options
-
 ROOT = Path(__file__).resolve().parent.parent
 FULL_FONT = ROOT / "scripts/assets/material-symbols-outlined-full.woff2"
 OUT_FONT = ROOT / "public/fonts/material-symbols-outlined.woff2"
 SCAN_DIRS = ["app", "components", "lib"]
+# Every place the font URL is written. All must carry the same stamp, or the
+# preload and the @font-face would fetch two different URLs.
+STAMP_FILES = ["app/globals.css", "app/layout.tsx"]
+FONT_URL = re.compile(r"/fonts/material-symbols-outlined\.woff2(?:\?v=[0-9a-f]+)?")
 
 # Match quoted lowercase tokens (icon names live in maps/arrays/literals) and
 # literal icon names used as the text child of an `mso` span.
@@ -58,7 +68,23 @@ def collect_tokens() -> set[str]:
     return tokens
 
 
-def build_ligature_resolver(font: TTFont):
+def stamp_font_url() -> str:
+    """Rewrites every font URL in STAMP_FILES to carry the subset's content hash."""
+    digest = hashlib.sha256(OUT_FONT.read_bytes()).hexdigest()[:10]
+    stamped = f"/fonts/material-symbols-outlined.woff2?v={digest}"
+    for rel in STAMP_FILES:
+        path = ROOT / rel
+        text = path.read_text(encoding="utf-8")
+        new_text, count = FONT_URL.subn(stamped, text)
+        if count == 0:
+            sys.exit(f"No font URL found in {rel}; it must reference {stamped}")
+        if new_text != text:
+            path.write_text(new_text, encoding="utf-8")
+        print(f"Stamped {rel} ({count}x) -> {stamped}")
+    return digest
+
+
+def build_ligature_resolver(font):
     cmap = font.getBestCmap()
     lig_subtables = []
     for lookup in font["GSUB"].table.LookupList.Lookup:
@@ -84,6 +110,14 @@ def build_ligature_resolver(font: TTFont):
 
 
 def main() -> int:
+    if "--stamp-only" in sys.argv[1:]:
+        stamp_font_url()
+        return 0
+
+    # Imported here so --stamp-only works without fontTools installed.
+    from fontTools.ttLib import TTFont
+    from fontTools.subset import Subsetter, Options
+
     if not FULL_FONT.exists():
         sys.exit(f"Full source font not found: {FULL_FONT}")
 
@@ -130,6 +164,7 @@ def main() -> int:
     print(f"Scanned {len(tokens)} tokens, resolved {resolved} icons.")
     print(f"Wrote {OUT_FONT.relative_to(ROOT)} ({size_kb:.0f} KB, "
           f"{len(font.getGlyphOrder())} glyphs).")
+    stamp_font_url()
     return 0
 
 
