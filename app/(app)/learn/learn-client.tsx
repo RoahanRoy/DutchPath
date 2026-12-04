@@ -18,14 +18,24 @@ export interface TrackSummary {
   hidden: boolean;
 }
 
+export interface SpanishSummary {
+  done: number;
+  total: number;
+  pct: number;
+  /** words due for review */
+  due: number;
+}
+
 export function LearnClient({
   tracks,
   level,
   overall,
+  spanish,
 }: {
   tracks: TrackSummary[];
   level: string;
   overall: number;
+  spanish: SpanishSummary;
 }) {
   const { isDark } = useTheme();
   const c = getColors(isDark);
@@ -182,6 +192,64 @@ export function LearnClient({
             </span>
           </span>
           <span className="mso" style={{ fontSize: 20, color: c.ink25 }}>
+            chevron_right
+          </span>
+        </Link>
+
+        {/* Spanish is a second language, not one of the Dutch exam tracks, so
+            it gets its own section and stays out of the overall percentage. */}
+        <Kicker c={c} style={{ marginTop: 18, marginBottom: 2 }}>Another language</Kicker>
+        <Link
+          href="/spanish"
+          className="tap-shrink fm-fade-up"
+          style={{
+            textDecoration: "none",
+            border: `1px solid ${c.line2}`,
+            background: c.card,
+            borderRadius: 20,
+            padding: 16,
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+          }}
+        >
+          <span
+            style={{
+              width: 46,
+              height: 46,
+              flex: "none",
+              borderRadius: 14,
+              background: c.orSoft,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <span className="mso" style={{ fontSize: 22, color: c.or }}>
+              translate
+            </span>
+          </span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+              <span style={{ fontFamily: font.headline, fontSize: 15.5, fontWeight: 600, color: c.ink, letterSpacing: "-0.01em" }}>
+                Español
+              </span>
+              <span style={{ fontFamily: font.headline, fontSize: 11.5, color: c.ink45 }}>Spanish for beginners</span>
+            </span>
+            <span style={{ display: "block", fontFamily: font.headline, fontSize: 12, color: c.ink70, marginTop: 5 }}>
+              {spanish.due > 0
+                ? `${spanish.due} word${spanish.due === 1 ? "" : "s"} to review`
+                : spanish.done === 0
+                  ? `${spanish.total} short lessons · start from hola`
+                  : `${spanish.done} of ${spanish.total} lessons`}
+            </span>
+            {spanish.done > 0 && (
+              <span style={{ display: "block", marginTop: 9 }}>
+                <ProgressBar c={c} pct={spanish.pct} height={5} fill={c.or} />
+              </span>
+            )}
+          </span>
+          <span className="mso" style={{ fontSize: 22, color: c.ink25 }}>
             chevron_right
           </span>
         </Link>

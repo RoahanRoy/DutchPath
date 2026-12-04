@@ -24,6 +24,13 @@ export interface NextSpeakingTask {
   estimated_minutes: number;
 }
 
+export interface NextSpanish {
+  /** Spanish words due for review */
+  dueCount: number;
+  /** the first unfinished lesson; null once the course is done */
+  lesson: { key: string; title: string; title_en: string } | null;
+}
+
 interface Props {
   profile: Profile | null;
   activity: DailyActivity[];
@@ -31,6 +38,7 @@ interface Props {
   nextWritingTask: WritingTask | null;
   nextListeningTask: ListeningTask | null;
   nextSpeakingTask: NextSpeakingTask | null;
+  nextSpanish: NextSpanish | null;
   vocabDueCount: number;
   completedLessonsCount: number;
   masteredVocabCount: number;
@@ -96,7 +104,7 @@ const LISTENING_TYPE_LABELS: Record<string, string> = {
    Home feed
    ═══════════════════════════════════════════════════════ */
 export function DashboardClient({
-  profile, activity, nextLesson, nextWritingTask, nextListeningTask, nextSpeakingTask, vocabDueCount,
+  profile, activity, nextLesson, nextWritingTask, nextListeningTask, nextSpeakingTask, nextSpanish, vocabDueCount,
   completedLessonsCount, todayXP, nextDeadline,
 }: Props) {
   const { isDark, toggle } = useTheme();
@@ -310,6 +318,26 @@ export function DashboardClient({
             title={nextSpeakingTask.title}
           />
         )}
+        {/* Spanish: only for users who have started it (see dashboard/page.tsx). */}
+        {nextSpanish && nextSpanish.dueCount > 0 ? (
+          <CompactTrackRow
+            c={c}
+            href="/spanish/review"
+            icon="translate"
+            tone="or"
+            kicker={`Español · Repaso · ${nextSpanish.dueCount} due`}
+            title={`${nextSpanish.dueCount} Spanish word${nextSpanish.dueCount === 1 ? "" : "s"} to review`}
+          />
+        ) : nextSpanish?.lesson ? (
+          <CompactTrackRow
+            c={c}
+            href={`/spanish/${nextSpanish.lesson.key}`}
+            icon="translate"
+            tone="or"
+            kicker={`Español · ${nextSpanish.lesson.title_en}`}
+            title={nextSpanish.lesson.title}
+          />
+        ) : null}
         {vocabDueCount > 0 && (
           <CompactTrackRow
             c={c}

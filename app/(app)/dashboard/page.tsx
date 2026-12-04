@@ -4,8 +4,9 @@ import { DashboardClient } from "./dashboard-client";
 import { getActiveRules } from "@/lib/settle/rules";
 import { getSpeakingCurriculum } from "@/lib/supabase/reference";
 import { getAmsterdamDate } from "@/lib/utils";
+import { SPANISH_LESSONS } from "@/lib/spanish/course";
 import type { DailyActivity, Lesson, WritingTask, ListeningTask, SettleTimelineItem } from "@/lib/supabase/types";
-import type { NextDeadline, NextSpeakingTask } from "./dashboard-client";
+import type { NextDeadline, NextSpeakingTask, NextSpanish } from "./dashboard-client";
 
 export default async function DashboardPage() {
   // Profile first — its level scopes the "next task" queries below. getProfile()
@@ -40,6 +41,8 @@ export default async function DashboardPage() {
     { data: settleItemsRaw },
     speakingCurriculum,
     { data: speakingDoneRaw },
+    { data: spanishDoneRaw },
+    { count: spanishDueCount },
   ] = await Promise.all([
     supabase
       .from("daily_activity")
@@ -119,7 +122,32 @@ export default async function DashboardPage() {
       .select("task_id")
       .eq("user_id", user.id)
       .eq("status", "completed"),
+    // Spanish: the course is in code; only progress and the review queue are read.
+    supabase
+      .from("user_spanish_progress")
+      .select("lesson_key")
+      .eq("user_id", user.id)
+      .eq("status", "completed"),
+    supabase
+      .from("user_spanish_words")
+      .select("word_key", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .lte("next_review_at", nowIso),
   ]);
+
+  // Spanish only reaches the home feed once the user has started it, so the
+  // Dutch-exam feed stays uncluttered for everyone else.
+  const spanishDone = new Set(((spanishDoneRaw ?? []) as { lesson_key: string }[]).map((r) => r.lesson_key));
+  const nextSpanishLesson = SPANISH_LESSONS.find((l) => !spanishDone.has(l.key)) ?? null;
+  const nextSpanish: NextSpanish | null =
+    spanishDone.size === 0
+      ? null
+      : {
+          dueCount: spanishDueCount ?? 0,
+          lesson: nextSpanishLesson
+            ? { key: nextSpanishLesson.key, title: nextSpanishLesson.title, title_en: nextSpanishLesson.title_en }
+            : null,
+        };
 
   const speakingDone = new Set(((speakingDoneRaw ?? []) as { task_id: number }[]).map((r) => r.task_id));
   const nextSpeakingRaw = speakingCurriculum.find((t) => !speakingDone.has(t.id)) ?? null;
@@ -204,6 +232,7 @@ export default async function DashboardPage() {
       nextWritingTask={nextWritingTask}
       nextListeningTask={nextListeningTask}
       nextSpeakingTask={nextSpeakingTask}
+      nextSpanish={nextSpanish}
       vocabDueCount={vocabDueCount ?? 0}
       completedLessonsCount={completedLessonsCount ?? 0}
       masteredVocabCount={masteredVocabCount ?? 0}

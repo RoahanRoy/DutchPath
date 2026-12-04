@@ -54,7 +54,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <link
           rel="preload"
-          href="/fonts/material-symbols-outlined.woff2?v=37d2723ea4"
+          href="/fonts/material-symbols-outlined.woff2?v=7b185b7f45"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"

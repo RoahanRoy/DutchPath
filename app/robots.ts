@@ -41,6 +41,7 @@ export default function robots(): MetadataRoute.Robots {
           "/writing",
           "/listening",
           "/speaking",
+          "/spanish",
           "/vocabulary",
           "/reading",
           "/knm",

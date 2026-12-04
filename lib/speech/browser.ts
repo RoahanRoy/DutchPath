@@ -2,14 +2,15 @@
 
 import { SpeechError, type PronResult, type SpeechErrorCode } from "./types";
 import { scoreAgainstReference } from "./match";
+import type { SpeechLang } from "./voice";
 
 /**
  * Free pronunciation feedback from the browser's built-in speech recognition
- * (Web Speech API, nl-NL): Chrome / Edge send audio to Google, Safari to
+ * (Web Speech API, nl-NL or es-ES): Chrome / Edge send audio to Google, Safari to
  * Apple. Firefox has none, so `browserRecognitionSupported()` is false there
  * and the recorder falls back to compare-by-ear.
  *
- * What it measures: whether a Dutch recogniser understood each word, not how
+ * What it measures: whether a Dutch (or Spanish) recogniser understood each word, not how
  * each sound was articulated. A word it heard is "understood" (100), a word
  * it didn't is not (0); the score is the share understood. Recognisers lean
  * on context, so this is generous: a near-miss in a predictable sentence can
@@ -92,15 +93,18 @@ function mapError(error: string): SpeechErrorCode {
 
 export function recognizeInBrowser(opts: {
   referenceText: string;
+  /** recogniser language; Dutch unless the Spanish track says otherwise */
+  lang?: SpeechLang;
   onListening?: () => void;
 }): { result: Promise<PronResult>; stop: () => void } {
+  const lang = opts.lang ?? "nl-NL";
   const Ctor = recognitionCtor();
   if (!Ctor) {
     return { result: Promise.reject(new SpeechError("unsupported")), stop: () => {} };
   }
 
   const rec = new Ctor();
-  rec.lang = "nl-NL";
+  rec.lang = lang;
   rec.continuous = false;
   rec.interimResults = false;
   rec.maxAlternatives = 5;
@@ -142,7 +146,7 @@ export function recognizeInBrowser(opts: {
           segments.length === 1 ? segments[0] : [segments.map((alts) => alts[0]).join(" ")];
         let best: { pron: number; words: PronResult["words"]; heard: string } | null = null;
         for (const heard of candidates) {
-          const scored = scoreAgainstReference(opts.referenceText, heard);
+          const scored = scoreAgainstReference(opts.referenceText, heard, lang === "es-ES" ? "es" : "nl");
           if (!best || scored.pron > best.pron) best = { ...scored, heard };
         }
         resolve({

@@ -15,11 +15,24 @@ import type { SpeakingWordResult } from "@/lib/supabase/types";
  *    of number / time words ("tien over drie", "twee uur") next to a numeric
  *    match is absorbed into it;
  *  - compounds: "havermelk" heard as "haver melk" is re-joined.
+ *
+ * Dutch by default; the Spanish track passes `lang: "es"`, which swaps in
+ * Spanish number and time words ("son las dos y media" heard as "son las 2:30").
  */
 
-const NUMBER_WORD =
-  /^(?:een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf|dertien|veertien|vijftien|zestien|zeventien|achttien|negentien|twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig|honderd|duizend|nul|en)+$/;
-const TIME_WORDS = new Set(["over", "voor", "half", "kwart", "uur"]);
+export type MatchLang = "nl" | "es";
+
+const NUMBER_WORDS: Record<MatchLang, RegExp> = {
+  nl: /^(?:een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf|dertien|veertien|vijftien|zestien|zeventien|achttien|negentien|twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig|honderd|duizend|nul|en)+$/,
+  // Accents are already stripped by norm(): dieciséis -> dieciseis.
+  es: /^(?:cero|uno|una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veinti[a-z]+|veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|cientos|doscientos|quinientos|mil)$/,
+};
+const TIME_WORDS: Record<MatchLang, Set<string>> = {
+  nl: new Set(["over", "voor", "half", "kwart", "uur"]),
+  es: new Set(["y", "media", "cuarto", "menos", "punto"]),
+};
+// The connective "en" / "y" alone is not a number.
+const CONNECTIVE: Record<MatchLang, string> = { nl: "en", es: "y" };
 
 function norm(token: string): string {
   return token
@@ -30,16 +43,16 @@ function norm(token: string): string {
 }
 
 const isNumeric = (t: string) => /\d/.test(t);
-const isNumberWord = (t: string) => t !== "en" && NUMBER_WORD.test(t);
-
-function eq(ref: string, heard: string): boolean {
-  return ref === heard || (isNumberWord(ref) && isNumeric(heard));
-}
 
 export function scoreAgainstReference(
   referenceText: string,
   heardText: string,
+  lang: MatchLang = "nl",
 ): { pron: number; words: SpeakingWordResult[] } {
+  const isNumberWord = (t: string) => t !== CONNECTIVE[lang] && NUMBER_WORDS[lang].test(t);
+  const eq = (ref: string, heard: string) => ref === heard || (isNumberWord(ref) && isNumeric(heard));
+  const timeWords = TIME_WORDS[lang];
+
   const refTokens = referenceText.split(/\s+/).filter(Boolean);
   const ref = refTokens.map(norm);
   const refSet = new Set(ref);
@@ -85,7 +98,7 @@ export function scoreAgainstReference(
     if (!(ok[i] && isNumeric(heard[matchedTo[i]] ?? ""))) continue;
     for (const dir of [-1, 1]) {
       for (let k = i + dir; k >= 0 && k < n && !ok[k]; k += dir) {
-        if (isNumberWord(ref[k]) || TIME_WORDS.has(ref[k])) ok[k] = true;
+        if (isNumberWord(ref[k]) || timeWords.has(ref[k])) ok[k] = true;
         else break;
       }
     }

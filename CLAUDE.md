@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-DutchPath is a Duolingo-style learning platform for the Dutch **Inburgering** / **Staatsexamen NT2** exams, at **A2** and **B1** levels. Next.js 16 App Router + React 19 on Vercel, Supabase (Postgres + Auth + Storage) as the entire backend. There is no API layer of our own — client components talk to PostgREST directly, and privileged mutations go through `SECURITY DEFINER` RPCs. The single exception is `app/api/speech/token/route.ts` (see Speaking track).
+DutchPath is a Duolingo-style learning platform for the Dutch **Inburgering** / **Staatsexamen NT2** exams, at **A2** and **B1** levels. It also carries a beginner **Spanish** course (see Spanish track). Next.js 16 App Router + React 19 on Vercel, Supabase (Postgres + Auth + Storage) as the entire backend. There is no API layer of our own — client components talk to PostgREST directly, and privileged mutations go through `SECURITY DEFINER` RPCs. The single exception is `app/api/speech/token/route.ts` (see Speaking track).
 
 ## Commands
 
@@ -180,4 +180,18 @@ Everyday spoken Dutch + accent coaching, under `app/(app)/speaking/`.
 - "Tricky sounds" come from spelling-based detection in `lib/speech/sounds.ts` (shared with the seed script) applied to per-word results from either engine. No phoneme alphabet is relied on.
 - Content: `scripts/seed-speaking.ts` (idempotent on `(unit, position)`; seeded 2026-11-29: 30 tasks, 200 items). TTS/ffmpeg helpers live in `scripts/lib/tts.ts`, shared with the listening generator.
 - Achievements: `eerste_woorden`, `spreker`, `prater`, `klankmeester`, `perfecte_uitspraak`.
+- The speech layer is language-aware: `speak`/`warmVoices`/`voiceStatus` in `lib/speech/voice.ts`, `recognizeInBrowser`, `assessPronunciation`, `scoreAgainstReference` and `PronunciationRecorder` all take a `lang` that defaults to Dutch. `speakDutch`/`warmDutchVoices`/`dutchVoiceStatus` remain as shorthands.
+
+## Spanish track (Español)
+
+A beginner (A1) Spanish course in Spain Spanish, under `app/(app)/spanish/`, for learners who want a second language alongside Dutch.
+
+- **Not level-branched and never hidden**, like Speaking. It's listed in its own "Another language" section of the Learn hub and does **not** count toward the hub's overall Dutch percentage. The home feed shows it only once the user has finished a Spanish lesson.
+- **Content lives in code** (`lib/spanish/course.ts`), like KNM's bank: 6 units, 25 lessons, each with words, phrases and a tip. No reference tables, no seed step, no pre-rendered audio. All audio is the device's Spanish voice (`lang: "es-ES"`), and speaking uses the same free browser-first engine chain as Speaking.
+- Stored keys come from that file: lesson `key` (`"u1-l1"`, positional) and `wordKey(word)` (the lower-cased Spanish text). **Renaming a word's `es` or reordering lessons orphans users' rows**, so append new lessons and units at the end and fix typos sparingly.
+- `lib/spanish/exercises.ts` is pure: it generates sessions (intro, choose, listen, build, type, match, speak) and checks answers. Typed answers forgive missing accents, articles and one-letter typos, with a note. Sessions are generated in the Start handler, never during render.
+- `components/spanish/exercise-session.tsx` runs a session and imports no Supabase client. A wrong graded answer is re-queued (at most twice), but only the first try counts.
+- Tables (migration `0013_spanish.sql`, user-scoped only): `user_spanish_progress` (one row per finished lesson) and `user_spanish_words` (SM-2 state via `calculateNextReview`; mastered at ≥ 21 days). Finishing a lesson adds its words with `ignoreDuplicates`, first due tomorrow. `/spanish/review` reschedules due words (right first time = ok, wrong = hard).
+- Availability is positional. Completion mirrors the standard flow with `increment_track_stats(p_track => 'spanish')`: a lesson passes `p_completed 1` and `p_lessons 1`, a review passes `p_completed 0` and `p_words n`. Lesson XP is `xp_reward × max(score, 50)%`, plus 5 for a perfect lesson; review XP is 1 per word, plus 5 if none was missed.
+- Achievements: `spaans_eerste_les`, `spaans_unidad`, `spaans_tien`, `spaans_a1`. The lesson player passes `spanishUnitKeys`/`spanishTotal` in the achievement context so `lib/achievements.ts` needn't import the course.
 

@@ -1,5 +1,6 @@
 import { createClient, getProfile } from "@/lib/supabase/server";
 import { getSpeakingCurriculum } from "@/lib/supabase/reference";
+import { SPANISH_LESSONS } from "@/lib/spanish/course";
 import { redirect } from "next/navigation";
 import { LearnClient, type TrackSummary } from "./learn-client";
 
@@ -34,6 +35,8 @@ export default async function LearnPage() {
     { count: vocabMastered },
     speakingCurriculum,
     { count: speakingDone },
+    { count: spanishDone },
+    { count: spanishDue },
   ] = await Promise.all([
     supabase.from("lessons").select("id", { count: "exact", head: true }).eq("level", level),
     supabase
@@ -74,6 +77,17 @@ export default async function LearnPage() {
       .select("task_id", { count: "exact", head: true })
       .eq("user_id", profile.id)
       .eq("status", "completed"),
+    // Spanish: course content is in code; only the counts come from the DB.
+    supabase
+      .from("user_spanish_progress")
+      .select("lesson_key", { count: "exact", head: true })
+      .eq("user_id", profile.id)
+      .eq("status", "completed"),
+    supabase
+      .from("user_spanish_words")
+      .select("word_key", { count: "exact", head: true })
+      .eq("user_id", profile.id)
+      .lte("next_review_at", nowIso),
   ]);
 
   // Completing a track's exam hides it from the navs; the hub honours the same
@@ -181,5 +195,13 @@ export default async function LearnPage() {
         )
       : 0;
 
-  return <LearnClient tracks={visible} level={level} overall={overall} />;
+  // Spanish sits outside the Dutch tracks, so it never counts toward `overall`.
+  const spanish = {
+    done: n(spanishDone),
+    total: SPANISH_LESSONS.length,
+    pct: pct(n(spanishDone), SPANISH_LESSONS.length),
+    due: n(spanishDue),
+  };
+
+  return <LearnClient tracks={visible} level={level} overall={overall} spanish={spanish} />;
 }

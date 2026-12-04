@@ -10,7 +10,7 @@ import {
   blockBrowserRecognition, browserRecognitionBlockedReason, browserRecognitionSupported, recognizeInBrowser,
 } from "@/lib/speech/browser";
 import {
-  NORMAL_RATE, SLOW_RATE, dutchVoiceStatus, speakDutch, stopSpeaking, warmDutchVoices,
+  NORMAL_RATE, SLOW_RATE, speak, stopSpeaking, voiceStatus, warmVoices, type SpeechLang,
 } from "@/lib/speech/voice";
 import { SpeechError, type ItemOutcome, type PronResult, type SpeechErrorCode } from "@/lib/speech/types";
 
@@ -25,7 +25,10 @@ import { SpeechError, type ItemOutcome, type PronResult, type SpeechErrorCode } 
  *   3. self    — record, then play yours against the native version
  *
  * Native audio is the item's pre-generated file when it has one, otherwise
- * the device's own Dutch voice (free, nothing stored).
+ * the device's own voice (free, nothing stored).
+ *
+ * Dutch by default; the Spanish track passes `lang="es-ES"`, which switches
+ * the device voice, the recogniser and Azure to Spanish.
  *
  * Imports no Supabase client: the player that hosts it owns persistence and
  * gets the best attempt back through `onDone`.
@@ -43,7 +46,9 @@ type Engine = "azure" | "browser" | "self";
 type Phase = "idle" | "consent" | "starting" | "listening" | "scoring" | "result" | "selfcheck";
 type Playing = "native" | "slow" | "mine" | null;
 
-const MESSAGES: Record<SpeechErrorCode, string> = {
+const LANG_NAMES: Record<SpeechLang, string> = { "nl-NL": "Dutch", "es-ES": "Spanish" };
+
+const messagesFor = (language: string): Record<SpeechErrorCode, string> => ({
   unconfigured: "Automatic feedback isn't available here. Compare your recording with the native one.",
   quota: "You've used today's scoring allowance. Compare by ear for now; it resets tomorrow.",
   unauthenticated: "Your session expired. Refresh the page to get scoring back.",
@@ -52,8 +57,8 @@ const MESSAGES: Record<SpeechErrorCode, string> = {
     "Your browser couldn't reach its speech service. Arc, Brave, Opera and Vivaldi don't include one, and some VPNs or ad blockers block it. For word-by-word feedback, use Chrome, Edge or Safari. For now, compare your recording with the native one.",
   no_speech: "Didn't catch that. Tap the mic and say the phrase out loud.",
   denied: "Microphone access is blocked. Allow it in your browser settings and try again.",
-  unsupported: "This browser can't check Dutch speech. Compare your recording with the native one. Chrome, Edge and Safari give word-by-word feedback.",
-};
+  unsupported: `This browser can't check ${language} speech. Compare your recording with the native one. Chrome, Edge and Safari give word-by-word feedback.`,
+});
 
 const CONSENT_TEXT: Record<Exclude<Engine, "self">, string> = {
   azure:
@@ -120,12 +125,13 @@ export function PronunciationRecorder({
   minScore = 0,
   continueLabel = "Next",
   autoPlay = false,
+  lang = "nl-NL",
   onDone,
 }: {
   c: Palette;
   referenceText: string;
   translation?: string;
-  /** pre-generated native audio; when null the device's Dutch voice is used */
+  /** pre-generated native audio; when null the device's own voice is used */
   audioUrl: string | null;
   audioSlowUrl: string | null;
   /** the server has an Azure key — prefer Azure scoring */
@@ -137,8 +143,11 @@ export function PronunciationRecorder({
   minScore?: number;
   continueLabel?: string;
   autoPlay?: boolean;
+  /** the language being spoken; Dutch unless the Spanish track says otherwise */
+  lang?: SpeechLang;
   onDone: (outcome: ItemOutcome) => void;
 }) {
+  const MESSAGES = messagesFor(LANG_NAMES[lang]);
   const [phase, setPhase] = useState<Phase>("idle");
   const [best, setBest] = useState<PronResult | null>(null);
   const [last, setLast] = useState<PronResult | null>(null);
@@ -147,7 +156,7 @@ export function PronunciationRecorder({
   const [mineUrl, setMineUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState<Playing>(null);
   const [consentFor, setConsentFor] = useState<Exclude<Engine, "self">>("browser");
-  // Native playback is possible with a file, or a Dutch device voice.
+  // Native playback is possible with a file, or a device voice for `lang`.
   const [voiceOk, setVoiceOk] = useState(true);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -184,7 +193,7 @@ export function PronunciationRecorder({
     const fileSrc = kind === "native" ? audioUrl : kind === "slow" ? audioSlowUrl ?? audioUrl : mineUrlRef.current;
     if (kind !== "mine" && !fileSrc) {
       setPlaying(kind);
-      void speakDutch(referenceText, { rate: kind === "slow" ? SLOW_RATE : NORMAL_RATE }).then(finished);
+      void speak(referenceText, { lang, rate: kind === "slow" ? SLOW_RATE : NORMAL_RATE }).then(finished);
       return;
     }
     const el = audioRef.current;
@@ -204,9 +213,9 @@ export function PronunciationRecorder({
     audioRef.current = el;
 
     let cancelled = false;
-    void warmDutchVoices().then(() => {
+    void warmVoices(lang).then(() => {
       if (cancelled) return;
-      const ok = dutchVoiceStatus() !== "none";
+      const ok = voiceStatus(lang) !== "none";
       setVoiceOk(ok);
       if (autoPlay && (audioUrl || ok)) play("native");
     });
@@ -321,8 +330,8 @@ export function PronunciationRecorder({
     try {
       const session =
         engine === "azure"
-          ? assessPronunciation({ referenceText, stream: streamRef.current!, miscue, onListening })
-          : recognizeInBrowser({ referenceText, onListening });
+          ? assessPronunciation({ referenceText, stream: streamRef.current!, miscue, lang, onListening })
+          : recognizeInBrowser({ referenceText, lang, onListening });
       stopEngineRef.current = session.stop;
       const result = await session.result;
       endCapture();
@@ -423,7 +432,7 @@ export function PronunciationRecorder({
       </div>
       {!hasNative && (
         <div style={{ fontSize: 11.5, color: c.ink45, textAlign: "center", marginTop: -10 }}>
-          This device has no Dutch voice installed, so there&apos;s no audio to listen to.
+          This device has no {LANG_NAMES[lang]} voice installed, so there&apos;s no audio to listen to.
         </div>
       )}
 

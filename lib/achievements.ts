@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAmsterdamDate, getAmsterdamHour } from "./utils";
 
 export type AchievementContext = {
-  track: "reading" | "writing" | "listening" | "speaking";
+  track: "reading" | "writing" | "listening" | "speaking" | "spanish";
   score: number;                    // 0–100 for the just-completed activity
   scoreRaw?: number;                // e.g. writing self-score total (0–12)
   timeSpentSeconds: number;
@@ -10,6 +10,8 @@ export type AchievementContext = {
   unlockedHearts?: boolean;         // if true, "geen_fouten" cannot be awarded
   lessonType?: string;              // reading | vocab | grammar …
   writingTaskType?: string;         // form | informal_email | formal_email …
+  spanishUnitKeys?: string[];       // spanish lessons only: every lesson key in the finished lesson's unit
+  spanishTotal?: number;            // spanish only: lessons in the whole course
 };
 
 export type UnlockedAchievement = {
@@ -61,6 +63,7 @@ export async function checkAndUnlockAchievements(
     { data: formalTasksRaw },
     { data: speakingProgressRaw },
     { data: soundTasksRaw },
+    { data: spanishProgressRaw },
   ] = await Promise.all([
     sb.from("achievements").select("id,key,title,icon,xp_reward"),
     sb.from("user_achievements").select("achievement_id").eq("user_id", userId),
@@ -77,6 +80,10 @@ export async function checkAndUnlockAchievements(
     sb.from("writing_tasks").select("id").eq("task_type", "formal_email"),
     sb.from("user_speaking_progress").select("task_id,status").eq("user_id", userId),
     sb.from("speaking_tasks").select("id").eq("kind", "sound"),
+    // Only Spanish completions can unlock Spanish achievements; skip the read otherwise.
+    ctx.track === "spanish"
+      ? sb.from("user_spanish_progress").select("lesson_key,status").eq("user_id", userId)
+      : Promise.resolve({ data: [] }),
   ]);
 
   const achievements = (achievementsRaw ?? []) as AchievementRow[];
@@ -218,6 +225,19 @@ export async function checkAndUnlockAchievements(
     if (speakingCompletedCount >= 25) unlock("prater");
     if (allSoundDrillsDone) unlock("klankmeester");
     if (ctx.score >= 95) unlock("perfecte_uitspraak");
+  }
+
+  // Spanish achievements
+  if (ctx.track === "spanish") {
+    const spanishDone = new Set(
+      ((spanishProgressRaw ?? []) as Array<{ lesson_key: string; status: string }>)
+        .filter((p) => p.status === "completed")
+        .map((p) => p.lesson_key),
+    );
+    if (spanishDone.size >= 1) unlock("spaans_eerste_les");
+    if (ctx.spanishUnitKeys?.length && ctx.spanishUnitKeys.every((k) => spanishDone.has(k))) unlock("spaans_unidad");
+    if (spanishDone.size >= 10) unlock("spaans_tien");
+    if (ctx.spanishTotal && spanishDone.size >= ctx.spanishTotal) unlock("spaans_a1");
   }
 
   // Streak + vocab achievements apply to any track

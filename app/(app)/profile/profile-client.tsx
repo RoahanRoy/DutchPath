@@ -71,6 +71,10 @@ const ACHIEVEMENT_TITLES: Record<string, string> = {
   prater: "Chatterbox",
   klankmeester: "Sound Master",
   perfecte_uitspraak: "Perfect Pronunciation",
+  spaans_eerste_les: "¡Hola!",
+  spaans_unidad: "Unit Complete",
+  spaans_tien: "Ten Spanish Lessons",
+  spaans_a1: "Spanish A1",
 };
 
 const GOAL_OPTIONS = [

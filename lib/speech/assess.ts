@@ -2,10 +2,11 @@
 
 import { getSpeechToken, invalidateSpeechToken } from "./token";
 import { SpeechError, type PronResult } from "./types";
+import type { SpeechLang } from "./voice";
 
 /**
  * Scores one utterance against `referenceText` with Azure Speech
- * Pronunciation Assessment (nl-NL).
+ * Pronunciation Assessment (nl-NL, or es-ES for the Spanish track).
  *
  * The caller owns the MediaStream (so it can also feed a MediaRecorder for
  * "play mine"); the SDK only reads from it. Audio goes straight from the
@@ -23,6 +24,7 @@ import { SpeechError, type PronResult } from "./types";
 export function assessPronunciation(opts: {
   referenceText: string;
   stream: MediaStream;
+  lang?: SpeechLang;
   /** detect omitted / inserted words — on for "from memory" role-play turns */
   miscue?: boolean;
   /** fired once Azure is actually listening, so the UI can say "speak now" */
@@ -43,7 +45,7 @@ export function assessPronunciation(opts: {
     ]);
 
     const speechConfig = sdk.SpeechConfig.fromAuthorizationToken(token, region);
-    speechConfig.speechRecognitionLanguage = "nl-NL";
+    speechConfig.speechRecognitionLanguage = opts.lang ?? "nl-NL";
     // Learners pause mid-sentence; don't end the phrase at the default ~500 ms.
     speechConfig.setProperty(sdk.PropertyId.Speech_SegmentationSilenceTimeoutMs, "1300");
 

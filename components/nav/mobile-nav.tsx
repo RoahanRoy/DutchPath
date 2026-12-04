@@ -27,6 +27,7 @@ const TAB_OWNER: [string, string][] = [
   ["/writing", "learn"],
   ["/listening", "learn"],
   ["/speaking", "learn"],
+  ["/spanish", "learn"],
   ["/vocabulary", "learn"],
   ["/reading", "learn"],
   ["/knm", "learn"],
