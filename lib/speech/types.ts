@@ -25,6 +25,9 @@ export type PronResult = {
  *  - quota: the user's daily allowance is used up (429)
  *  - unauthenticated: no session (401)
  *  - network: the token route or Azure failed / timed out
+ *  - speech_service: the browser's own speech recogniser couldn't reach its
+ *    cloud service (Arc, Brave, Opera and Vivaldi ship without one; VPNs and
+ *    blockers can cut it off; or the device is offline)
  *  - no_speech: Azure heard nothing it could match
  *  - denied: the user (or the OS) refused the microphone
  *  - unsupported: no getUserMedia in this browser
@@ -34,6 +37,7 @@ export type SpeechErrorCode =
   | "quota"
   | "unauthenticated"
   | "network"
+  | "speech_service"
   | "no_speech"
   | "denied"
   | "unsupported";

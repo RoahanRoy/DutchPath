@@ -41,15 +41,37 @@ function recognitionCtor(): SRCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-let blocked = false;
+let blocked: SpeechErrorCode | null = null;
+
+/**
+ * Chromium browsers that expose the API but ship without Google's speech
+ * service: every attempt fails with a "network" error, so don't offer it.
+ * Arc and Vivaldi can't be told apart from Chrome; they're caught by that
+ * error on the first attempt instead.
+ */
+function knownWithoutSpeechService(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const nav = navigator as Navigator & { brave?: unknown };
+  return Boolean(nav.brave) || /\bOPR\//.test(navigator.userAgent);
+}
 
 export function browserRecognitionSupported(): boolean {
-  return !blocked && recognitionCtor() !== null;
+  if (blocked || recognitionCtor() === null) return false;
+  if (knownWithoutSpeechService()) {
+    blocked = "speech_service";
+    return false;
+  }
+  return true;
+}
+
+/** Why browser feedback is off for this page, if it has been switched off. */
+export function browserRecognitionBlockedReason(): SpeechErrorCode | null {
+  return blocked;
 }
 
 /** Stop offering browser scoring for the rest of the page's life. */
-export function blockBrowserRecognition() {
-  blocked = true;
+export function blockBrowserRecognition(reason: SpeechErrorCode = "unsupported") {
+  blocked = reason;
 }
 
 function mapError(error: string): SpeechErrorCode {
@@ -61,7 +83,8 @@ function mapError(error: string): SpeechErrorCode {
     case "audio-capture":
       return "unsupported";
     case "network":
-      return "network";
+      // The recogniser's cloud service, not our server: see `speech_service`.
+      return "speech_service";
     default: // no-speech, aborted
       return "no_speech";
   }

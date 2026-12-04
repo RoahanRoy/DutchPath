@@ -6,7 +6,9 @@ import { font } from "@/lib/use-theme";
 import { Chip, Kicker, ghostButton, primaryButton, secondaryButton } from "@/components/ui/screen";
 import { assessPronunciation } from "@/lib/speech/assess";
 import { blockScoring, scoringBlocked } from "@/lib/speech/token";
-import { blockBrowserRecognition, browserRecognitionSupported, recognizeInBrowser } from "@/lib/speech/browser";
+import {
+  blockBrowserRecognition, browserRecognitionBlockedReason, browserRecognitionSupported, recognizeInBrowser,
+} from "@/lib/speech/browser";
 import {
   NORMAL_RATE, SLOW_RATE, dutchVoiceStatus, speakDutch, stopSpeaking, warmDutchVoices,
 } from "@/lib/speech/voice";
@@ -46,6 +48,8 @@ const MESSAGES: Record<SpeechErrorCode, string> = {
   quota: "You've used today's scoring allowance. Compare by ear for now; it resets tomorrow.",
   unauthenticated: "Your session expired. Refresh the page to get scoring back.",
   network: "Feedback is unavailable right now (no connection?). Compare your recording with the native one.",
+  speech_service:
+    "Your browser couldn't reach its speech service. Arc, Brave, Opera and Vivaldi don't include one, and some VPNs or ad blockers block it. For word-by-word feedback, use Chrome, Edge or Safari. For now, compare your recording with the native one.",
   no_speech: "Didn't catch that. Tap the mic and say the phrase out loud.",
   denied: "Microphone access is blocked. Allow it in your browser settings and try again.",
   unsupported: "This browser can't check Dutch speech. Compare your recording with the native one. Chrome, Edge and Safari give word-by-word feedback.",
@@ -302,6 +306,11 @@ export function PronunciationRecorder({
     }
 
     if (engine === "self") {
+      // A browser known to lack a speech service was just ruled out: say why,
+      // once, instead of silently dropping to compare-by-ear.
+      if (tries === 0 && browserRecognitionBlockedReason() === "speech_service" && !(azureEnabled && !scoringBlocked())) {
+        setMessage(MESSAGES.speech_service);
+      }
       setPhase("listening");
       timerRef.current = setTimeout(stop, SELF_CHECK_MAX_MS);
       return;
@@ -336,7 +345,7 @@ export function PronunciationRecorder({
       }
       // Don't keep asking an engine that can't work here.
       if (engine === "azure" && (code === "unconfigured" || code === "quota")) blockScoring(code);
-      if (engine === "browser" && code === "unsupported") blockBrowserRecognition();
+      if (engine === "browser" && (code === "unsupported" || code === "speech_service")) blockBrowserRecognition(code);
       setMessage(MESSAGES[code]);
       setTries((n) => n + 1);
       setPhase("selfcheck");
@@ -376,6 +385,11 @@ export function PronunciationRecorder({
   const busy = phase === "starting" || phase === "scoring";
   const showText = !hideText || phase === "result" || phase === "selfcheck";
   const canContinue = best ? best.pron >= minScore : false;
+  // Once feedback has been switched off for this page (it failed, or this
+  // browser can't do it), later items say so quietly instead of re-failing.
+  const offReason = phase === "idle" && !message && tries === 0 && !(azureEnabled && !scoringBlocked())
+    ? browserRecognitionBlockedReason()
+    : null;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -430,7 +444,7 @@ export function PronunciationRecorder({
               type="button"
               onClick={() => {
                 blockScoring("unconfigured");
-                blockBrowserRecognition();
+                blockBrowserRecognition("unconfigured");
                 setPhase("idle");
                 setMessage("Feedback is off. You'll compare your recording with the native one.");
               }}
@@ -475,6 +489,14 @@ export function PronunciationRecorder({
                     ? "Tap to try again"
                     : "Tap and say it out loud"}
           </div>
+        </div>
+      )}
+
+      {offReason && offReason !== "unconfigured" && (
+        <div style={{ fontSize: 11.5, color: c.ink45, textAlign: "center", marginTop: -8 }}>
+          {offReason === "speech_service"
+            ? "Word feedback isn't available in this browser (try Chrome, Edge or Safari). Compare by ear."
+            : "Word feedback is off on this page. Compare by ear."}
         </div>
       )}
 
