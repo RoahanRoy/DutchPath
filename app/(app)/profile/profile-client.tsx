@@ -8,6 +8,10 @@ import { useAppStore } from "@/lib/store";
 import { getInitials, getDaysUntilExam } from "@/lib/utils";
 import { useTheme, getColors, font } from "@/lib/use-theme";
 import { Screen, Display, Card, ProgressBar, screenTopPad } from "@/components/ui/screen";
+import Link from "next/link";
+import { PathBadge, type PathChip } from "@/components/course/path-chrome";
+import { pathHref, pathName, pathTint } from "@/lib/languages";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Profile — the "You" tab.
@@ -40,6 +44,8 @@ interface Props {
   listeningCompletedCount: number;
   lessonsCompletedByLevel: Record<string, number>;
   lessonTotalsByLevel: Record<string, number>;
+  /** the learner's paths (languages and/or the exam), from lib/paths.ts */
+  paths: PathChip[];
 }
 
 const ACHIEVEMENT_TITLES: Record<string, string> = {
@@ -89,7 +95,7 @@ const LEVEL_CARDS: { code: "A2" | "B1" | "B2"; name: string; available: boolean 
   { code: "B2", name: "Staatsexamen NT2 II", available: false },
 ];
 
-export function ProfileClient({ profile, activity, achievements, userId, avgScore, completedCount, writingAvgScore, writingCompletedCount, listeningAvgScore, listeningCompletedCount, lessonsCompletedByLevel, lessonTotalsByLevel }: Props) {
+export function ProfileClient({ profile, activity, achievements, userId, avgScore, completedCount, writingAvgScore, writingCompletedCount, listeningAvgScore, listeningCompletedCount, lessonsCompletedByLevel, lessonTotalsByLevel, paths }: Props) {
   const router = useRouter();
   const { isDark, toggle: toggleTheme } = useTheme();
   const c = getColors(isDark);
@@ -272,10 +278,38 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
           ))}
         </section>
 
+        {/* ── Paths ── */}
+        <section aria-label="Your paths">
+          <h3 style={{ fontSize: 13, textTransform: "uppercase", fontWeight: 600, letterSpacing: "0.04em", color: c.ink45, margin: "0 0 8px 16px" }}>
+            Your paths
+          </h3>
+          <div style={{ borderRadius: 22, background: c.card, boxShadow: c.shadowSoft, overflow: "hidden" }}>
+            {paths.map((p, i) => (
+              <Link
+                key={p.path}
+                href={pathHref(p.path)}
+                style={{ minHeight: 52, padding: "8px 16px", display: "flex", alignItems: "center", gap: 12, color: c.ink, textDecoration: "none", borderTop: i === 0 ? "none" : `0.5px solid ${c.line}` }}
+              >
+                <PathBadge path={p.path} isDark={isDark} size={30} />
+                <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>{pathName(p.path)}</span>
+                <span style={{ fontSize: 14, color: c.ink45 }}>{p.pct !== null ? `${p.pct}%` : p.subtitle.split(" · ")[0]}</span>
+                <span aria-hidden style={{ width: 4, height: 18, borderRadius: 2, background: pathTint(p.path, isDark).fill }} />
+              </Link>
+            ))}
+            <Link
+              href="/paths"
+              style={{ minHeight: 52, padding: "0 16px", display: "flex", alignItems: "center", gap: 12, color: c.co, textDecoration: "none", borderTop: paths.length ? `0.5px solid ${c.line}` : "none", fontSize: 16, fontWeight: 600 }}
+            >
+              <span style={{ width: 30, display: "flex", justifyContent: "center" }}><Icon name="plus" size={20} strokeWidth={2.6} /></span>
+              Add or remove paths
+            </Link>
+          </div>
+        </section>
+
         {/* ── Level Path Cards ── */}
         <section>
           <h3 style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.2em", color: c.onSurfaceVariant, marginBottom: 16, marginLeft: 4 }}>
-            Current learning path
+            Inburgering level
           </h3>
           <div style={{ display: "flex", gap: 16, overflowX: "auto", paddingBottom: 16 }} className="no-scrollbar">
             {LEVEL_CARDS.map((lvl) => {

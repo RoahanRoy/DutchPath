@@ -9,14 +9,14 @@ import { Kicker, Display, ProgressBar, primaryButton, iconButton } from "@/compo
 
 const STEPS = [
   { id: 1, title: "What should we call you?", subtitle: "A username for your profile. You can change it later." },
-  { id: 2, title: "When is the exam?", subtitle: "Everything on your countdown is measured from this date." },
-  { id: 3, title: "How much time, per day?", subtitle: "The daily XP goal is set from this. Be honest, not ambitious." },
+  { id: 2, title: "Taking the Inburgering exam?", subtitle: "Optional. Add your date for a countdown, or skip if you're here to learn languages." },
+  { id: 3, title: "How much time, per day?", subtitle: "Your daily goal. Be honest, not ambitious: small and daily beats long and rare." },
 ];
 
 const GOALS = [
   { minutes: 10, label: "Casual", desc: "A lesson most days" },
-  { minutes: 20, label: "Regular", desc: "The pace that passes" },
-  { minutes: 30, label: "Intensive", desc: "Exam in a hurry" },
+  { minutes: 20, label: "Regular", desc: "Steady daily progress" },
+  { minutes: 30, label: "Intensive", desc: "Fast progress" },
 ];
 
 export default function OnboardingPage() {
@@ -81,7 +81,8 @@ export default function OnboardingPage() {
       }
 
       if (profile) setProfile(profile);
-      router.push("/dashboard");
+      // Next: pick languages and/or the exam path.
+      router.push("/paths");
     }
   };
 

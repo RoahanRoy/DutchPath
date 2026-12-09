@@ -1,4 +1,5 @@
-import { createClient, getClaims } from "@/lib/supabase/server";
+import { createClient, getClaims, getProfile } from "@/lib/supabase/server";
+import { getPathSummaries } from "@/lib/paths";
 import { redirect } from "next/navigation";
 import { ProfileClient } from "./profile-client";
 import type { DailyActivity, Achievement, UserAchievement } from "@/lib/supabase/types";
@@ -11,6 +12,9 @@ export default async function ProfilePage() {
   const userId = claims.sub as string;
 
   const supabase = await createClient();
+  // Cached for this request (the layout already read it), so no extra round-trip.
+  const cachedProfile = await getProfile();
+  if (!cachedProfile) redirect("/login");
 
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -28,6 +32,7 @@ export default async function ProfilePage() {
     { data: listeningProgRaw },
     { count: a2LessonTotal },
     { count: b1LessonTotal },
+    pathSummaries,
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId).single(),
     supabase
@@ -55,6 +60,7 @@ export default async function ProfilePage() {
       .eq("status", "completed"),
     supabase.from("lessons").select("id", { count: "exact", head: true }).eq("level", "A2"),
     supabase.from("lessons").select("id", { count: "exact", head: true }).eq("level", "B1"),
+    getPathSummaries(supabase, cachedProfile),
   ]);
 
   const activity: DailyActivity[] = activityRaw ?? [];
@@ -106,6 +112,7 @@ export default async function ProfilePage() {
       listeningCompletedCount={filteredListening.length}
       lessonsCompletedByLevel={lessonsCompletedByLevel}
       lessonTotalsByLevel={{ A2: a2LessonTotal ?? 0, B1: b1LessonTotal ?? 0 }}
+      paths={pathSummaries.map((p) => ({ path: p.path, pct: p.pct, subtitle: p.subtitle }))}
     />
   );
 }
