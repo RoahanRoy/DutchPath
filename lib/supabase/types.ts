@@ -36,6 +36,8 @@ export type Profile = {
   speaking_completed_count: number;
   spanish_xp_total: number;
   spanish_completed_count: number;
+  /** the path the app opens on: a language code or "exam" (0014) */
+  active_path: string | null;
 };
 
 export type Lesson = {
@@ -495,6 +497,24 @@ export type UserSpanishWord = {
   updated_at: string;
 };
 
+/* ── Language courses (0014) ───────────────────────────────────
+   Every course (lib/courses/) shares these tables, keyed by language code. */
+
+/** A path a learner follows: a language code or "exam", with its stats. */
+export type UserPath = {
+  user_id: string;
+  path: string;
+  position: number;
+  xp_total: number;
+  lessons_completed: number;
+  words_reviewed: number;
+  added_at: string;
+  last_active_at: string | null;
+};
+
+export type UserCourseProgress = UserSpanishProgress & { lang: string };
+export type UserCourseWord = UserSpanishWord & { lang: string };
+
 /* ── Settle track (Expat OS) ───────────────────────────────────── */
 
 export type SettleCategory =
@@ -654,8 +674,8 @@ export interface Database {
     Tables: {
       profiles: {
         Row: Profile;
-        Insert: { id: string; username?: string | null; avatar_url?: string | null; current_level?: string; xp_total?: number; streak_days?: number; streak_last_date?: string | null; daily_goal_minutes?: number; exam_target_date?: string | null; streak_freeze_available?: boolean; leaderboard_opt_in?: boolean; role?: string; created_at?: string; writing_exam_target_date?: string | null; writing_xp_total?: number; writing_completed_count?: number; knm_exam_target_date?: string | null; listening_exam_target_date?: string | null; listening_xp_total?: number; listening_completed_count?: number; exam_completed?: boolean; writing_exam_completed?: boolean; knm_exam_completed?: boolean; listening_exam_completed?: boolean; b1_exam_target_date?: string | null; b1_exam_completed?: boolean; b1_writing_exam_target_date?: string | null; b1_writing_exam_completed?: boolean; b1_listening_exam_target_date?: string | null; b1_listening_exam_completed?: boolean; speaking_xp_total?: number; speaking_completed_count?: number; spanish_xp_total?: number; spanish_completed_count?: number };
-        Update: { id?: string; username?: string | null; avatar_url?: string | null; current_level?: string; xp_total?: number; streak_days?: number; streak_last_date?: string | null; daily_goal_minutes?: number; exam_target_date?: string | null; streak_freeze_available?: boolean; leaderboard_opt_in?: boolean; role?: string; created_at?: string; writing_exam_target_date?: string | null; writing_xp_total?: number; writing_completed_count?: number; knm_exam_target_date?: string | null; listening_exam_target_date?: string | null; listening_xp_total?: number; listening_completed_count?: number; exam_completed?: boolean; writing_exam_completed?: boolean; knm_exam_completed?: boolean; listening_exam_completed?: boolean; b1_exam_target_date?: string | null; b1_exam_completed?: boolean; b1_writing_exam_target_date?: string | null; b1_writing_exam_completed?: boolean; b1_listening_exam_target_date?: string | null; b1_listening_exam_completed?: boolean; speaking_xp_total?: number; speaking_completed_count?: number; spanish_xp_total?: number; spanish_completed_count?: number };
+        Insert: { id: string; username?: string | null; avatar_url?: string | null; current_level?: string; xp_total?: number; streak_days?: number; streak_last_date?: string | null; daily_goal_minutes?: number; exam_target_date?: string | null; streak_freeze_available?: boolean; leaderboard_opt_in?: boolean; role?: string; created_at?: string; writing_exam_target_date?: string | null; writing_xp_total?: number; writing_completed_count?: number; knm_exam_target_date?: string | null; listening_exam_target_date?: string | null; listening_xp_total?: number; listening_completed_count?: number; exam_completed?: boolean; writing_exam_completed?: boolean; knm_exam_completed?: boolean; listening_exam_completed?: boolean; b1_exam_target_date?: string | null; b1_exam_completed?: boolean; b1_writing_exam_target_date?: string | null; b1_writing_exam_completed?: boolean; b1_listening_exam_target_date?: string | null; b1_listening_exam_completed?: boolean; speaking_xp_total?: number; speaking_completed_count?: number; spanish_xp_total?: number; spanish_completed_count?: number; active_path?: string | null };
+        Update: { id?: string; username?: string | null; avatar_url?: string | null; current_level?: string; xp_total?: number; streak_days?: number; streak_last_date?: string | null; daily_goal_minutes?: number; exam_target_date?: string | null; streak_freeze_available?: boolean; leaderboard_opt_in?: boolean; role?: string; created_at?: string; writing_exam_target_date?: string | null; writing_xp_total?: number; writing_completed_count?: number; knm_exam_target_date?: string | null; listening_exam_target_date?: string | null; listening_xp_total?: number; listening_completed_count?: number; exam_completed?: boolean; writing_exam_completed?: boolean; knm_exam_completed?: boolean; listening_exam_completed?: boolean; b1_exam_target_date?: string | null; b1_exam_completed?: boolean; b1_writing_exam_target_date?: string | null; b1_writing_exam_completed?: boolean; b1_listening_exam_target_date?: string | null; b1_listening_exam_completed?: boolean; speaking_xp_total?: number; speaking_completed_count?: number; spanish_xp_total?: number; spanish_completed_count?: number; active_path?: string | null };
       };
       lessons: {
         Row: Lesson;
@@ -757,6 +777,21 @@ export interface Database {
         Row: UserSpanishWord;
         Insert: { user_id: string; word_key: string; status?: string; ease_factor?: number; interval_days?: number; repetitions?: number; next_review_at?: string; correct_count?: number; incorrect_count?: number; created_at?: string; updated_at?: string };
         Update: { user_id?: string; word_key?: string; status?: string; ease_factor?: number; interval_days?: number; repetitions?: number; next_review_at?: string; correct_count?: number; incorrect_count?: number; created_at?: string; updated_at?: string };
+      };
+      user_paths: {
+        Row: UserPath;
+        Insert: { user_id: string; path: string; position?: number };
+        Update: { position?: number };
+      };
+      user_course_progress: {
+        Row: UserCourseProgress;
+        Insert: { user_id: string; lang: string; lesson_key: string; status?: string; best_score?: number | null; attempts?: number; last_attempt_at?: string | null; completed_at?: string | null };
+        Update: { status?: string; best_score?: number | null; attempts?: number; last_attempt_at?: string | null; completed_at?: string | null };
+      };
+      user_course_words: {
+        Row: UserCourseWord;
+        Insert: { user_id: string; lang: string; word_key: string; status?: string; ease_factor?: number; interval_days?: number; repetitions?: number; next_review_at?: string; correct_count?: number; incorrect_count?: number; created_at?: string; updated_at?: string };
+        Update: { status?: string; ease_factor?: number; interval_days?: number; repetitions?: number; next_review_at?: string; correct_count?: number; incorrect_count?: number; updated_at?: string };
       };
       settle_rules: {
         Row: SettleRule;
