@@ -34,9 +34,9 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Lessons", short_name: "Lessons", url: "/lessons" },
-      { name: "Vocabulary", short_name: "Vocab", url: "/vocabulary" },
-      { name: "Listening", short_name: "Listening", url: "/listening" },
+      { name: "Today", short_name: "Today", url: "/dashboard" },
+      { name: "Learn", short_name: "Learn", url: "/learn" },
+      { name: "Practice", short_name: "Practice", url: "/practice" },
     ],
   };
 }

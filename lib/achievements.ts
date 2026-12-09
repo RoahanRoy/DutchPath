@@ -81,8 +81,10 @@ export async function checkAndUnlockAchievements(
     sb.from("user_speaking_progress").select("task_id,status").eq("user_id", userId),
     sb.from("speaking_tasks").select("id").eq("kind", "sound"),
     // Only Spanish completions can unlock Spanish achievements; skip the read otherwise.
+    // Read from the shared course table (0014), which also holds every row
+    // copied or mirrored from the original user_spanish_progress.
     ctx.track === "spanish"
-      ? sb.from("user_spanish_progress").select("lesson_key,status").eq("user_id", userId)
+      ? sb.from("user_course_progress").select("lesson_key,status").eq("user_id", userId).eq("lang", "es")
       : Promise.resolve({ data: [] }),
   ]);
 

@@ -353,3 +353,47 @@ export function buildReviewExercises(
     return chooseWord(w, k === "choose_target" ? "target" : "en", due, x);
   });
 }
+
+export type DrillSkill = "listen" | "speak" | "read" | "write";
+
+/**
+ * A short practice drill in one skill, from words and phrases already learned
+ * (finished lessons only). Ungraded speaking items still count as practice.
+ */
+export function buildDrillExercises(
+  skill: DrillSkill,
+  learned: Pool,
+  rules: Rules,
+  opts: { listen: boolean },
+  rng: Rng = Math.random,
+): Exercise[] {
+  const x: Ctx = { rules, pool: learned, rng, ids: new Ids() };
+  const words = shuffle(learned.words, rng).slice(0, 8);
+  const phrases = shuffle(learned.phrases, rng);
+  const out: Exercise[] = [];
+
+  if (skill === "listen") {
+    if (opts.listen) for (const w of words.slice(0, 6)) out.push(listenWord(w, learned.words, x));
+    for (const p of phrases.slice(0, 3)) {
+      out.push({
+        kind: "choose", id: x.ids.next("choose"), from: "target", prompt: p.text, roman: p.roman,
+        ...options(p.en, [], learned.phrases.filter((o) => o !== p).map((o) => o.en), rng, rules),
+      });
+    }
+  } else if (skill === "speak") {
+    const items = phrases.length >= 3 ? phrases.slice(0, 6) : [...phrases, ...words].slice(0, 6);
+    for (const it of items) out.push({ kind: "speak", id: x.ids.next("speak"), text: it.text, en: it.en, roman: it.roman });
+  } else if (skill === "read") {
+    for (const p of phrases.slice(0, 4)) {
+      out.push({
+        kind: "choose", id: x.ids.next("choose"), from: "target", prompt: p.text, roman: p.roman,
+        ...options(p.en, [], learned.phrases.filter((o) => o !== p).map((o) => o.en), rng, rules),
+      });
+    }
+    for (const w of words.slice(0, 8 - out.length)) out.push(chooseWord(w, "target", learned.words, x));
+  } else {
+    for (const p of phrases.slice(0, 4)) out.push(buildPhrase(p, learned.phrases, x));
+    for (const w of words.slice(0, 8 - out.length)) out.push(produceWord(w, learned.words, x));
+  }
+  return shuffle(out, rng);
+}

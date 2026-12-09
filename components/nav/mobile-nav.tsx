@@ -3,26 +3,28 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme, getColors, font } from "@/lib/use-theme";
+import { Icon, type IconName } from "@/components/ui/icon";
 
 /**
- * The floating tab pill.
+ * The floating glass tab bar (iOS 26 style): Today · Learn · Practice · You.
  *
- * The redesign collapses the seven track entries into four destinations; the
- * five learning tracks now live one level down, behind `/learn`. `TAB_OWNER`
- * maps every route in the app onto the tab that owns it, so a screen opened
- * from a hub still lights the right tab rather than none.
+ * Learn opens the active path, so every course, the Inburgering hub, its
+ * exam tracks and the Settle tools all belong to the Learn tab. `TAB_OWNER`
+ * maps every route onto the tab that owns it, so a screen opened from a hub
+ * still lights the right tab.
  */
-const TABS: { id: string; href: string; icon: string; label: string }[] = [
-  { id: "home", href: "/dashboard", icon: "home", label: "Home" },
-  { id: "learn", href: "/learn", icon: "school", label: "Learn" },
-  { id: "settle", href: "/settle", icon: "task_alt", label: "Settle" },
-  { id: "profile", href: "/profile", icon: "person", label: "You" },
+const TABS: { id: string; href: string; icon: IconName; iconOn: IconName; label: string }[] = [
+  { id: "home", href: "/dashboard", icon: "home", iconOn: "homeFill", label: "Today" },
+  { id: "learn", href: "/learn", icon: "route", iconOn: "route", label: "Learn" },
+  { id: "practice", href: "/practice", icon: "dumbbell", iconOn: "dumbbell", label: "Practice" },
+  { id: "profile", href: "/profile", icon: "person", iconOn: "personFill", label: "You" },
 ];
 
 /** Longest prefix wins, so `/settle/30-ruling` resolves before `/settle`. */
 const TAB_OWNER: [string, string][] = [
   ["/dashboard", "home"],
   ["/learn", "learn"],
+  ["/exam", "learn"],
   ["/lessons", "learn"],
   ["/writing", "learn"],
   ["/listening", "learn"],
@@ -31,9 +33,11 @@ const TAB_OWNER: [string, string][] = [
   ["/vocabulary", "learn"],
   ["/reading", "learn"],
   ["/knm", "learn"],
-  ["/settle", "settle"],
-  ["/guides", "settle"],
+  ["/settle", "learn"],
+  ["/guides", "learn"],
+  ["/practice", "practice"],
   ["/profile", "profile"],
+  ["/paths", "profile"],
 ];
 
 function ownerFor(pathname: string): string | null {
@@ -52,7 +56,6 @@ export function MobileNav() {
   const pathname = usePathname();
   const { isDark } = useTheme();
   const c = getColors(isDark);
-
   const active = ownerFor(pathname);
 
   return (
@@ -64,7 +67,7 @@ export function MobileNav() {
         width: "100%",
         zIndex: 50,
         pointerEvents: "none",
-        padding: "0 18px calc(var(--app-safe-bottom, 0px) + 10px)",
+        padding: "0 16px calc(var(--app-safe-bottom, 0px) + 10px)",
         justifyContent: "center",
       }}
       className="dp-tabbar"
@@ -76,53 +79,39 @@ export function MobileNav() {
           pointerEvents: "auto",
           width: "100%",
           maxWidth: 420,
+          height: 64,
           display: "flex",
           alignItems: "center",
-          justifyContent: "space-around",
-          border: `1px solid ${c.glassBorder}`,
-          borderRadius: 9999,
+          border: `0.5px solid ${c.glassBorder}`,
+          borderRadius: 32,
           boxShadow: c.shadow,
-          padding: "7px 8px",
+          padding: "0 6px",
         }}
       >
-        {TABS.map(({ id, href, icon, label }) => {
+        {TABS.map(({ id, href, icon, iconOn, label }) => {
           const on = active === id;
           return (
             <Link
               key={id}
               href={href}
-              aria-label={label}
               aria-current={on ? "page" : undefined}
               style={{
                 flex: 1,
-                background: on ? c.coSoft : "transparent",
-                borderRadius: 9999,
-                padding: "8px 0 7px",
+                height: 54,
+                background: on ? c.navActiveBg : "transparent",
+                borderRadius: 27,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
-                gap: 3,
+                justifyContent: "center",
+                gap: 2,
                 textDecoration: "none",
+                color: on ? c.navActiveText : c.navInactiveText,
                 transition: "background 0.25s",
               }}
             >
-              <span
-                className={on ? "mso mso-fill" : "mso"}
-                style={{ fontSize: 21, color: on ? c.co : c.ink45 }}
-              >
-                {icon}
-              </span>
-              <span
-                style={{
-                  fontFamily: font.headline,
-                  fontSize: 9.5,
-                  fontWeight: 700,
-                  letterSpacing: "0.06em",
-                  color: on ? c.co : c.ink45,
-                }}
-              >
-                {label}
-              </span>
+              <Icon name={on ? iconOn : icon} size={24} strokeWidth={on ? 2.4 : 2} />
+              <span style={{ fontFamily: font.headline, fontSize: 10.5, fontWeight: on ? 700 : 600 }}>{label}</span>
             </Link>
           );
         })}

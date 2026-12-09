@@ -22,22 +22,14 @@ const NAV_LINKS: {
   hideWhen?: CompletionFlag;
   hideAtB1?: boolean;
 }[] = [
-  { href: "/dashboard", label: "Overzicht" },
-  { href: "/learn", label: "Leren" },
-  { href: "/lessons", label: "Lessen", hideWhen: "exam_completed" },
-  { href: "/writing", label: "Schrijven", hideWhen: "writing_exam_completed" },
-  { href: "/listening", label: "Luisteren", hideWhen: "listening_exam_completed" },
-  // Speaking is not an exam track: never hidden, not level-gated.
-  { href: "/speaking", label: "Spreken" },
-  // A second language, not an exam track: never hidden, not level-gated.
-  { href: "/spanish", label: "Español" },
-  { href: "/vocabulary", label: "Woordenschat" },
-  { href: "/reading", label: "Lezen", hideWhen: "exam_completed" },
-  { href: "/knm", label: "KNM", hideWhen: "knm_exam_completed", hideAtB1: true },
-  // Settle is the Expat OS surface, not an exam track: no hideWhen, no
-  // hideAtB1. English label because "Settle" is the surface's name.
+  // The same four destinations as the phone tab bar, plus the exam path and
+  // Settle, which on a phone sit one tap down inside Learn.
+  { href: "/dashboard", label: "Today" },
+  { href: "/learn", label: "Learn" },
+  { href: "/practice", label: "Practice" },
+  { href: "/exam", label: "Exam prep" },
   { href: "/settle", label: "Settle" },
-  { href: "/profile", label: "Profiel" },
+  { href: "/profile", label: "You" },
 ];
 
 const LEVEL_OPTIONS: Array<{ code: "A2" | "B1"; label: string; description: string; available: boolean }> = [
