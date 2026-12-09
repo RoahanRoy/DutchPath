@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-DutchPath is a Duolingo-style learning platform for the Dutch **Inburgering** / **Staatsexamen NT2** exams, at **A2** and **B1** levels. It also carries a beginner **Spanish** course (see Spanish track). Next.js 16 App Router + React 19 on Vercel, Supabase (Postgres + Auth + Storage) as the entire backend. There is no API layer of our own — client components talk to PostgREST directly, and privileged mutations go through `SECURITY DEFINER` RPCs. The single exception is `app/api/speech/token/route.ts` (see Speaking track).
+**Parley** (formerly DutchPath; the repo keeps its old name) teaches languages for everyday life — **Korean, Dutch and Spanish** from zero, with more to come — plus a separate **Inburgering** / **Staatsexamen NT2** exam path at **A2** and **B1**, which also holds the Settle (Expat OS) tools. See "Parley: languages and paths" below; the exam-track sections further down still apply to the exam path. Next.js 16 App Router + React 19 on Vercel, Supabase (Postgres + Auth + Storage) as the entire backend. There is no API layer of our own — client components talk to PostgREST directly, and privileged mutations go through `SECURITY DEFINER` RPCs. The single exception is `app/api/speech/token/route.ts` (see Speaking track).
 
 ## Commands
 
@@ -118,6 +118,16 @@ Audio is synthesized per row, dialogues concatenated turn-by-turn with ffmpeg, u
 
 `main` is the default branch; feature work lands on `dev` and is merged in. Commit messages follow `type(scope): summary`.
 
+## Parley: languages and paths
+
+- **Registry**: `lib/languages.ts` lists every language (code, names, BCP-47 speech tag, font stack, tint for light/dark, typing rules, romanisation cut-off). A *path* is a language code or `"exam"`. Adding a language = one registry entry + one course file in `lib/courses/` registered in `lib/courses/index.ts`. **No migration**: progress tables are keyed by the code string.
+- **Courses** live in code (`lib/courses/{ko,nl,es}.ts`, built by `buildCourse`). Keys are positional (`u1-l1`) and words are keyed by `wordKey()` (NFC, lower-cased text): **append** lessons and units, never reorder, and fix a word's text sparingly. Spanish is adapted from `lib/spanish/course.ts` with identical keys.
+- **Engine**: `lib/courses/exercises.ts` (pure) builds lessons, reviews and skill drills (listen/speak/read/write) for any language; languages with `typing.enabled = false` (Korean) get syllable-tile spelling instead of typing. `components/course/exercise-session.tsx` runs a session (no Supabase client).
+- **Tables (0014, additive)**: `user_paths` (paths followed + per-path stats; learners may insert/delete/reorder, stats only via `record_course_activity`), `user_course_progress`, `user_course_words` (SM-2), `profiles.active_path`. Completion order mirrors the other tracks: progress row → words into review queue → `increment_xp` / `increment_streak` / `upsert_daily_activity` / `record_course_activity` in one wave → achievements (Spanish only so far, read from `user_course_progress where lang='es'`).
+- **Old Spanish tables** (`user_spanish_*`) are untouched and mirrored into the shared tables by triggers while `main` still runs the old track. Drop the triggers in a later migration once `dev` is merged.
+- **Routes**: `/dashboard` (Today), `/learn` → active path, `/learn/[lang]` (path map), `/learn/[lang]/[key]`, `/review`, `/drill/[skill]`, `/learn/ko/hangul`, `/practice`, `/exam` (Inburgering hub + Settle), `/paths` (pick paths; also the last onboarding step). `/spanish/*` redirects to `/learn/es/*`. Old `learn-client.tsx`, `dashboard-client.tsx` and `lib/spanish/*` UI files are kept but unused.
+- **Design**: iOS-style tokens in `lib/use-theme.ts` (mirrored in `app/globals.css`). `font.headline` = system UI face, `font.body` = SF Pro Rounded / bundled Nunito. `coFill` is the brand blue that carries white text in dark mode. New screens use the inline SVG `Icon` set (`components/ui/icon.tsx`), not Material Symbols, so they need no font-subset rebuild. Tab bar: Today · Learn · Practice · You.
+
 ## Settle track (Expat OS)
 
 A second product surface alongside the exam tracks: Netherlands
@@ -182,7 +192,9 @@ Everyday spoken Dutch + accent coaching, under `app/(app)/speaking/`.
 - Achievements: `eerste_woorden`, `spreker`, `prater`, `klankmeester`, `perfecte_uitspraak`.
 - The speech layer is language-aware: `speak`/`warmVoices`/`voiceStatus` in `lib/speech/voice.ts`, `recognizeInBrowser`, `assessPronunciation`, `scoreAgainstReference` and `PronunciationRecorder` all take a `lang` that defaults to Dutch. `speakDutch`/`warmDutchVoices`/`dutchVoiceStatus` remain as shorthands.
 
-## Spanish track (Español)
+## Spanish track (Español) — superseded
+
+Now served by the shared course engine at `/learn/es` (see Parley above); `/spanish/*` redirects there. The notes below describe the original track, whose files and tables remain for reference and for `main`.
 
 A beginner (A1) Spanish course in Spain Spanish, under `app/(app)/spanish/`, for learners who want a second language alongside Dutch.
 
