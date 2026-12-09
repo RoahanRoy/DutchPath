@@ -6,6 +6,7 @@ import { font } from "@/lib/use-theme";
 import { Chip, Kicker, ghostButton, primaryButton, secondaryButton } from "@/components/ui/screen";
 import { assessPronunciation } from "@/lib/speech/assess";
 import { blockScoring, scoringBlocked } from "@/lib/speech/token";
+import { LANGUAGES } from "@/lib/languages";
 import {
   blockBrowserRecognition, browserRecognitionBlockedReason, browserRecognitionSupported, recognizeInBrowser,
 } from "@/lib/speech/browser";
@@ -46,7 +47,10 @@ type Engine = "azure" | "browser" | "self";
 type Phase = "idle" | "consent" | "starting" | "listening" | "scoring" | "result" | "selfcheck";
 type Playing = "native" | "slow" | "mine" | null;
 
-const LANG_NAMES: Record<SpeechLang, string> = { "nl-NL": "Dutch", "es-ES": "Spanish" };
+/** English name for a speech tag, from the language registry. */
+function langName(lang: SpeechLang): string {
+  return Object.values(LANGUAGES).find((l) => l.speech === lang)?.name ?? lang;
+}
 
 const messagesFor = (language: string): Record<SpeechErrorCode, string> => ({
   unconfigured: "Automatic feedback isn't available here. Compare your recording with the native one.",
@@ -147,7 +151,7 @@ export function PronunciationRecorder({
   lang?: SpeechLang;
   onDone: (outcome: ItemOutcome) => void;
 }) {
-  const MESSAGES = messagesFor(LANG_NAMES[lang]);
+  const MESSAGES = messagesFor(langName(lang));
   const [phase, setPhase] = useState<Phase>("idle");
   const [best, setBest] = useState<PronResult | null>(null);
   const [last, setLast] = useState<PronResult | null>(null);
@@ -432,7 +436,7 @@ export function PronunciationRecorder({
       </div>
       {!hasNative && (
         <div style={{ fontSize: 11.5, color: c.ink45, textAlign: "center", marginTop: -10 }}>
-          This device has no {LANG_NAMES[lang]} voice installed, so there&apos;s no audio to listen to.
+          This device has no {langName(lang)} voice installed, so there&apos;s no audio to listen to.
         </div>
       )}
 

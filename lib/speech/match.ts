@@ -16,30 +16,43 @@ import type { SpeakingWordResult } from "@/lib/supabase/types";
  *    match is absorbed into it;
  *  - compounds: "havermelk" heard as "haver melk" is re-joined.
  *
- * Dutch by default; the Spanish track passes `lang: "es"`, which swaps in
- * Spanish number and time words ("son las dos y media" heard as "son las 2:30").
+ * Dutch by default; other courses pass their language code ("es", "ko"),
+ * which swaps in that language's number and time words ("son las dos y
+ * media" heard as "son las 2:30"). Unknown codes simply get no number
+ * allowance.
  */
 
-export type MatchLang = "nl" | "es";
+/** A language code; number-word allowances exist for nl, es and ko. */
+export type MatchLang = string;
 
-const NUMBER_WORDS: Record<MatchLang, RegExp> = {
+const NUMBER_WORDS: Record<string, RegExp> = {
   nl: /^(?:een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf|dertien|veertien|vijftien|zestien|zeventien|achttien|negentien|twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig|honderd|duizend|nul|en)+$/,
   // Accents are already stripped by norm(): dieciséis -> dieciseis.
   es: /^(?:cero|uno|una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veinti[a-z]+|veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|cientos|doscientos|quinientos|mil)$/,
+  // Sino-Korean (일 이 삼 …) and native (하나 둘 셋 …, 한 두 세 네 before counters).
+  ko: /^(?:영|공|일|이|삼|사|오|육|칠|팔|구|십|백|천|만|하나|둘|셋|넷|다섯|여섯|일곱|여덟|아홉|열|스물|한|두|세|네)+$/,
 };
-const TIME_WORDS: Record<MatchLang, Set<string>> = {
+const TIME_WORDS: Record<string, Set<string>> = {
   nl: new Set(["over", "voor", "half", "kwart", "uur"]),
   es: new Set(["y", "media", "cuarto", "menos", "punto"]),
+  ko: new Set(["시", "분", "반", "원", "잔", "개"]),
 };
 // The connective "en" / "y" alone is not a number.
-const CONNECTIVE: Record<MatchLang, string> = { nl: "en", es: "y" };
+const CONNECTIVE: Record<string, string> = { nl: "en", es: "y" };
+const NO_NUMBERS = /^$/;
+const NO_TIME = new Set<string>();
 
+/**
+ * Lower-case, accents off, letters / digits / ":" only. Re-composed to NFC
+ * afterwards so non-Latin scripts (Hangul) survive as whole syllables.
+ */
 function norm(token: string): string {
   return token
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9:]/g, "");
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{N}:]/gu, "");
 }
 
 const isNumeric = (t: string) => /\d/.test(t);
@@ -49,16 +62,24 @@ export function scoreAgainstReference(
   heardText: string,
   lang: MatchLang = "nl",
 ): { pron: number; words: SpeakingWordResult[] } {
-  const isNumberWord = (t: string) => t !== CONNECTIVE[lang] && NUMBER_WORDS[lang].test(t);
+  const numberWords = NUMBER_WORDS[lang] ?? NO_NUMBERS;
+  const isNumberWord = (t: string) => t !== "" && t !== CONNECTIVE[lang] && numberWords.test(t);
   const eq = (ref: string, heard: string) => ref === heard || (isNumberWord(ref) && isNumeric(heard));
-  const timeWords = TIME_WORDS[lang];
+  const timeWords = TIME_WORDS[lang] ?? NO_TIME;
 
   const refTokens = referenceText.split(/\s+/).filter(Boolean);
   const ref = refTokens.map(norm);
   const refSet = new Set(ref);
 
   // Heard tokens, with split compounds re-joined when the join is a reference word.
-  const raw = heardText.split(/\s+/).map(norm).filter(Boolean);
+  // And the reverse: two reference words heard as one ("한 잔" as "한잔").
+  const pairs = new Map<string, [string, string]>();
+  for (let i = 0; i + 1 < ref.length; i++) pairs.set(ref[i] + ref[i + 1], [ref[i], ref[i + 1]]);
+  const raw = heardText
+    .split(/\s+/)
+    .map(norm)
+    .filter(Boolean)
+    .flatMap((t) => (!refSet.has(t) && pairs.has(t) ? pairs.get(t)! : [t]));
   const heard: string[] = [];
   for (let i = 0; i < raw.length; i++) {
     const joined = raw[i] + (raw[i + 1] ?? "");

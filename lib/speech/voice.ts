@@ -12,10 +12,12 @@
  * part of the user's tap on iOS Safari; voices are warmed on mount with
  * `warmVoices()`.
  *
- * Dutch is the default everywhere; the Spanish track passes `lang: "es-ES"`.
+ * Dutch is the default everywhere; other courses pass their own BCP-47 tag
+ * (`LANGUAGES[code].speech` in lib/languages.ts), e.g. "es-ES" or "ko-KR".
  */
 
-export type SpeechLang = "nl-NL" | "es-ES";
+/** A BCP-47 tag with a region, like "nl-NL" or "ko-KR". */
+export type SpeechLang = `${string}-${string}`;
 
 export const NORMAL_RATE = 0.95;
 export const SLOW_RATE = 0.7;

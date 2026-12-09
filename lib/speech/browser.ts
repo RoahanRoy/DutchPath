@@ -146,7 +146,7 @@ export function recognizeInBrowser(opts: {
           segments.length === 1 ? segments[0] : [segments.map((alts) => alts[0]).join(" ")];
         let best: { pron: number; words: PronResult["words"]; heard: string } | null = null;
         for (const heard of candidates) {
-          const scored = scoreAgainstReference(opts.referenceText, heard, lang === "es-ES" ? "es" : "nl");
+          const scored = scoreAgainstReference(opts.referenceText, heard, lang.split("-")[0]);
           if (!best || scored.pron > best.pron) best = { ...scored, heard };
         }
         resolve({
