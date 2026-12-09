@@ -11,7 +11,7 @@ import { CheckClient } from "./check-client";
  * has never signed in.
  */
 export const metadata: Metadata = {
-  title: "30% ruling eligibility check — DutchPath",
+  title: "30% ruling eligibility check — Parley",
   description:
     "Answer up to 12 questions and see whether you meet the conditions the Belastingdienst publishes for the 30% ruling. Free, anonymous, no account needed.",
   alternates: { canonical: absoluteUrl("/30-percent-ruling-check") },

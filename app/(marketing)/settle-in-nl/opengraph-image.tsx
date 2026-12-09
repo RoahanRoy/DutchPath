@@ -12,7 +12,7 @@ import { ImageResponse } from "next/og";
  */
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "DutchPath — settling in the Netherlands";
+export const alt = "Parley — settling in the Netherlands";
 
 // TODO — replace with the real headline once the landing copy is written.
 const HEADLINE = "TODO — OG card headline";
@@ -29,12 +29,12 @@ export default function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 72,
-          background: "#F4F4F2",
+          background: "#F2F2F7",
           color: "#101114",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 30, fontWeight: 700, color: "#2B4AE2" }}>
-          DutchPath
+          Parley
         </div>
 
         <div style={{ display: "flex", flexDirection: "column" }}>

@@ -17,7 +17,7 @@
  *     an official source on VERIFIED_ON and carries that URL beside it; anything
  *     that could not be confirmed is null, and null forces `needs_advisor`.
  *
- * Nothing here is advice, and nothing in DutchPath files anything. The 30% ruling
+ * Nothing here is advice, and nothing in Parley files anything. The 30% ruling
  * is applied for jointly by the employee and the employer, to the Belastingdienst.
  */
 

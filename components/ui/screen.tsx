@@ -161,9 +161,9 @@ export function Kicker({
     <div
       style={{
         fontFamily: font.headline,
-        fontSize: 9.5,
+        fontSize: 12,
         fontWeight: 700,
-        letterSpacing: "0.18em",
+        letterSpacing: "0.05em",
         textTransform: "uppercase",
         color: color ?? c.ink45,
         ...style,
@@ -174,7 +174,7 @@ export function Kicker({
   );
 }
 
-/** Editorial serif display heading. */
+/** Rounded display heading (SF Pro Rounded / Nunito). */
 export function Display({
   c,
   children,
@@ -190,10 +190,10 @@ export function Display({
     <Tag
       style={{
         fontFamily: font.body,
-        fontWeight: 400,
-        fontSize: 32,
-        lineHeight: 1.1,
-        letterSpacing: "-0.01em",
+        fontWeight: 800,
+        fontSize: 30,
+        lineHeight: 1.15,
+        letterSpacing: "-0.015em",
         color: c.ink,
         margin: 0,
         ...style,
@@ -215,7 +215,7 @@ export function Card({
   children: ReactNode;
   style?: CSSProperties;
   className?: string;
-  /** `raised` is white-on-page; `sunken` is the greyer card2 surface */
+  /** `raised` is a white grouped card; `sunken` is the greyer card2 surface */
   tone?: "raised" | "sunken";
 }) {
   return (
@@ -223,8 +223,8 @@ export function Card({
       className={className}
       style={{
         background: tone === "raised" ? c.card : c.card2,
-        border: `1px solid ${tone === "raised" ? c.line2 : c.line}`,
-        borderRadius: 18,
+        boxShadow: tone === "raised" ? c.shadowSoft : "none",
+        borderRadius: 22,
         ...style,
       }}
     >
@@ -252,7 +252,7 @@ export function ProgressBar({
         flex: 1,
         height,
         borderRadius: 9999,
-        background: c.sunk,
+        background: c.fill,
         overflow: "hidden",
       }}
     >
@@ -286,8 +286,8 @@ export function Chip({
     <span
       style={{
         fontFamily: font.headline,
-        fontSize: 11.5,
-        fontWeight: 600,
+        fontSize: 12,
+        fontWeight: 700,
         color: fg,
         background: bg,
         padding: "5px 10px",
@@ -319,7 +319,7 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      style={{ display: "inline-flex", padding: 3, borderRadius: 12, background: c.sunk, gap: 2 }}
+      style={{ display: "inline-flex", padding: 3, borderRadius: 9999, background: c.fill, gap: 2 }}
     >
       {options.map((o) => {
         const on = o.value === value;
@@ -331,11 +331,11 @@ export function Segmented<T extends string>({
             aria-checked={on}
             onClick={() => onChange(o.value)}
             style={{
-              border: "none", cursor: "pointer", borderRadius: 9, padding: "7px 12px",
-              fontFamily: font.headline, fontSize: 12.5, fontWeight: 600,
+              border: "none", cursor: "pointer", borderRadius: 9999, padding: "7px 14px",
+              fontFamily: font.headline, fontSize: 13, fontWeight: 600,
               background: on ? c.card : "transparent",
               color: on ? c.ink : c.ink45,
-              boxShadow: on ? "0 1px 3px rgba(16,17,20,.10)" : "none",
+              boxShadow: on ? "0 1px 3px rgba(0,0,0,.12)" : "none",
               transition: "background 0.15s, color 0.15s",
             }}
           >
@@ -356,14 +356,15 @@ export function primaryButton(c: Palette, opts: { disabled?: boolean; compact?: 
     width: "100%",
     border: "none",
     cursor: opts.disabled ? "not-allowed" : "pointer",
-    fontFamily: font.headline,
-    fontSize: opts.compact ? 14 : 16,
-    fontWeight: 600,
+    fontFamily: font.body,
+    fontSize: opts.compact ? 15 : 17,
+    fontWeight: 800,
     color: opts.disabled ? c.ink45 : "#fff",
-    background: opts.disabled ? c.sunk : c.co,
-    padding: opts.compact ? "15px 0" : "17px 0",
-    borderRadius: opts.compact ? 15 : 16,
-    boxShadow: opts.disabled ? "none" : "0 8px 24px rgba(43,74,226,.22)",
+    background: opts.disabled ? c.sunk : c.coFill,
+    padding: opts.compact ? "13px 0 15px" : "16px 0 18px",
+    borderRadius: opts.compact ? 15 : 18,
+    // The chunky "press" edge: a darker band along the bottom.
+    boxShadow: opts.disabled ? "none" : "inset 0 -4px 0 rgba(0,0,0,.2)",
     transition: "background 0.2s, color 0.2s",
   };
 }
@@ -371,15 +372,16 @@ export function primaryButton(c: Palette, opts: { disabled?: boolean; compact?: 
 export function secondaryButton(c: Palette, opts: { compact?: boolean } = {}): CSSProperties {
   return {
     width: "100%",
-    border: `1px solid ${c.line}`,
+    border: `2px solid ${c.line}`,
     cursor: "pointer",
-    fontFamily: font.headline,
-    fontSize: opts.compact ? 13 : 14,
-    fontWeight: 600,
-    color: c.ink70,
+    fontFamily: font.body,
+    fontSize: opts.compact ? 14 : 16,
+    fontWeight: 800,
+    color: c.ink,
     background: c.card,
-    padding: opts.compact ? "12px 0" : "15px 0",
-    borderRadius: opts.compact ? 12 : 15,
+    padding: opts.compact ? "11px 0 13px" : "14px 0 16px",
+    borderRadius: opts.compact ? 14 : 18,
+    boxShadow: `inset 0 -4px 0 ${c.line}`,
   };
 }
 
@@ -403,8 +405,8 @@ export function iconButton(c: Palette, size = 38): CSSProperties {
     height: size,
     flex: "none",
     borderRadius: 9999,
-    border: `1px solid ${c.line}`,
-    background: c.card,
+    border: "none",
+    background: c.fill,
     cursor: "pointer",
     display: "flex",
     alignItems: "center",
@@ -420,7 +422,7 @@ export function optionRow(
   state: "idle" | "selected" | "correct" | "wrong" | "disabled"
 ): CSSProperties {
   const map = {
-    idle: { line: c.line2, bg: c.card },
+    idle: { line: c.line, bg: c.card },
     selected: { line: c.co, bg: c.coSoft },
     correct: { line: c.gr, bg: c.grSoft },
     wrong: { line: c.rd, bg: c.rdSoft },
@@ -429,12 +431,13 @@ export function optionRow(
   return {
     textAlign: "left",
     width: "100%",
-    border: `1.5px solid ${map.line}`,
+    border: `2px solid ${map.line}`,
+    boxShadow: state === "disabled" ? "none" : `inset 0 -4px 0 ${map.line}`,
     cursor: state === "disabled" ? "default" : "pointer",
     fontFamily: font.headline,
     background: map.bg,
-    borderRadius: 15,
-    padding: 15,
+    borderRadius: 18,
+    padding: "15px 15px 17px",
     display: "flex",
     alignItems: "center",
     gap: 13,

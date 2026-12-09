@@ -9,7 +9,7 @@ import { SaveClient } from "./save-client";
  * flow, not a page anyone should arrive at from search.
  */
 export const metadata: Metadata = {
-  title: "Saving your result — DutchPath",
+  title: "Saving your result — Parley",
   robots: { index: false, follow: false },
 };
 

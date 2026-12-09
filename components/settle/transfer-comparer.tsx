@@ -32,8 +32,8 @@ import {
 } from "@/lib/settle/transfer-data";
 
 const font = {
-  headline: "'Instrument Sans', system-ui, sans-serif",
-  body: "'Instrument Serif', Georgia, serif",
+  headline: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif",
+  body: "ui-rounded, 'SF Pro Rounded', Nunito, -apple-system, system-ui, sans-serif",
 };
 
 const MAX_QUOTES = 5;
@@ -749,7 +749,7 @@ export function TransferComparer({
           <SettleDisclaimer
             officialUrl={dir === "in-nl" ? "https://rbi.org.in/Scripts/FAQView.aspx?Id=115" : ECB_URL}
             officialLabel={dir === "in-nl" ? "rbi.org.in" : "ecb.europa.eu"}
-            body="Not financial or tax advice. The reference rate is the European Central Bank's daily euro rate, served by the open Frankfurter API; no provider is likely to give you exactly that rate. DutchPath ranks only the quotes you enter. It has no tie to any bank or transfer service and earns nothing from where you send money. The Indian rules shown (LRS, TCS, NRO limits) are summarised from RBI and Budget 2026 sources — confirm with the bank before you send."
+            body="Not financial or tax advice. The reference rate is the European Central Bank's daily euro rate, served by the open Frankfurter API; no provider is likely to give you exactly that rate. Parley ranks only the quotes you enter. It has no tie to any bank or transfer service and earns nothing from where you send money. The Indian rules shown (LRS, TCS, NRO limits) are summarised from RBI and Budget 2026 sources — confirm with the bank before you send."
           />
         </div>
       </div>

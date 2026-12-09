@@ -10,8 +10,8 @@ interface Props {
 }
 
 const font = {
-  headline: "'Instrument Sans', system-ui, sans-serif",
-  body: "'Instrument Serif', Georgia, serif",
+  headline: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif",
+  body: "ui-rounded, 'SF Pro Rounded', Nunito, -apple-system, system-ui, sans-serif",
 };
 
 const CATEGORY_LABELS: Record<WritingPhraseCategory, string> = {

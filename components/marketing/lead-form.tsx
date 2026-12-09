@@ -8,8 +8,8 @@ import type { Database } from "@/lib/supabase/types";
 type LeadInsert = Database["public"]["Tables"]["leads"]["Insert"];
 
 const font = {
-  headline: "'Instrument Sans', system-ui, sans-serif",
-  body: "'Instrument Serif', Georgia, serif",
+  headline: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif",
+  body: "ui-rounded, 'SF Pro Rounded', Nunito, -apple-system, system-ui, sans-serif",
 };
 
 /** Postgres unique-violation. Here it means "already on the list". */

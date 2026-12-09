@@ -15,7 +15,7 @@ import { DEFAULT_TAX_YEAR } from "@/lib/settle/net-pay";
  * the URL-specific version takes over on hydration.
  */
 export const metadata: Metadata = {
-  title: `30% ruling calculator ${DEFAULT_TAX_YEAR} — net salary with and without — DutchPath`,
+  title: `30% ruling calculator ${DEFAULT_TAX_YEAR} — net salary with and without — Parley`,
   description: `Work out your ${DEFAULT_TAX_YEAR} take-home pay in the Netherlands with and without the 30% ruling, using the Belastingdienst's own tax rates, credits, salary norms and cap. Free, no account needed.`,
   alternates: { canonical: absoluteUrl("/30-percent-ruling-calculator") },
 };
@@ -27,7 +27,7 @@ const footer = (
     style={{
       display: "flex", alignItems: "center", gap: 12, padding: 16, borderRadius: 18,
       textDecoration: "none", background: "var(--co-soft)", color: "var(--co-ink)",
-      fontFamily: "'Instrument Sans', system-ui, sans-serif",
+      fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif",
     }}
   >
     <span className="mso" aria-hidden="true" style={{ fontSize: 22 }}>fact_check</span>

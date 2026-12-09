@@ -44,150 +44,162 @@ export function useTheme() {
 }
 
 /* ───────────────────────────────────────────────────────────────
-   Palette — "New direction v1"
+   Palette — Parley (iOS-style)
 
-   Two vocabularies live in one object on purpose.
+   Grouped-background surfaces, system label greys and one brand blue,
+   in light and dark, after Apple's system colours. Each language and the
+   exam path add their own tint from lib/languages.ts.
 
-   The `co/or/gr/rd` + `ink*` + `line*` names are the design system:
-   four accent tones, a four-step ink ramp, two hairlines. New code
-   reads from those.
+   Two vocabularies live in one object on purpose. The `co/or/gr/rd` +
+   `ink*` + `line*` names are the design system; new code reads those.
+   The MD3-shaped names (primary, surfaceLowest, …) are what older screens
+   reference in a few hundred places, kept as aliases onto the same tones so
+   the whole app re-skins from this one file.
 
-   The MD3-shaped names above them (primary, surfaceLowest, …) are
-   what the existing screens already reference in a few hundred
-   places. They are kept as aliases onto the same tones so the whole
-   app re-skins from this one file rather than from a rewrite of
-   every style object.
+   `coFill` is the brand blue to put white text on (≥ 4.5:1); `co` is the
+   brand blue for text and icons. They differ only in dark mode.
    ─────────────────────────────────────────────────────────────── */
 
 /* ── Light palette ── */
 const light = {
   /* ── MD3-shaped aliases (existing call sites) ── */
-  primary: "#2B4AE2",
-  primaryContainer: "#1E3ACB",
-  primaryFixed: "#E7EAFD",
-  onPrimaryFixed: "#152C9E",
-  secondary: "#E8720C",
-  secondaryContainer: "#C25E06",
-  secondaryFixed: "#FDEBDC",
-  tertiary: "#0E8A5F",
-  tertiaryContainer: "#0A6A49",
-  tertiaryFixed: "#E0F2EA",
-  onTertiaryFixed: "#0A6A49",
-  onTertiaryContainer: "#E8720C",
-  error: "#C8372B",
-  errorContainer: "#FBE7E4",
-  success: "#0E8A5F",
-  danger: "#C8372B",
-  background: "#F4F4F2",
+  primary: "#1F5EFF",
+  primaryContainer: "#1340C2",
+  primaryFixed: "#E4ECFF",
+  onPrimaryFixed: "#1340C2",
+  secondary: "#E8590C",
+  secondaryContainer: "#C2410C",
+  secondaryFixed: "#FFEBD9",
+  tertiary: "#147A37",
+  tertiaryContainer: "#11692F",
+  tertiaryFixed: "#DDF3E3",
+  onTertiaryFixed: "#11692F",
+  onTertiaryContainer: "#E8590C",
+  error: "#C4281C",
+  errorContainer: "#FDE6E4",
+  success: "#147A37",
+  danger: "#C4281C",
+  background: "#F2F2F7",
   surfaceLowest: "#FFFFFF",
-  surfaceLow: "#F4F4F2",
-  surfaceContainer: "#EFEFEC",
-  surfaceHigh: "#E7E7E3",
-  surfaceHighest: "#E0E0DB",
-  onSurface: "#101114",
-  onSurfaceVariant: "#4A4E56",
-  outline: "#5E636B",
-  outlineVariant: "#DCDCD7",
+  surfaceLow: "#F2F2F7",
+  surfaceContainer: "#EFEFF4",
+  surfaceHigh: "#E5E5EA",
+  surfaceHighest: "#D1D1D6",
+  onSurface: "#000000",
+  onSurfaceVariant: "#3A3A3C",
+  outline: "#6C6C70",
+  outlineVariant: "#D1D1D6",
 
   /* ── Design tokens ── */
-  ink: "#101114",
-  ink70: "#4A4E56",
-  ink45: "#5E636B",
-  ink25: "#8C9299",
-  line: "rgba(16,17,20,.09)",
-  line2: "rgba(16,17,20,.05)",
+  ink: "#000000",
+  ink70: "#3A3A3C",
+  ink45: "#6C6C70",
+  ink25: "#AEAEB2",
+  line: "rgba(60,60,67,.16)",
+  line2: "rgba(60,60,67,.08)",
   card: "#FFFFFF",
-  card2: "#EFEFEC",
-  sunk: "#E7E7E3",
+  card2: "#EFEFF4",
+  sunk: "#E5E5EA",
+  /** translucent grey for pills, segmented controls, progress tracks */
+  fill: "rgba(118,118,128,.12)",
 
-  co: "#2B4AE2",
-  coSoft: "#E7EAFD",
-  coInk: "#152C9E",
-  or: "#E8720C",
-  orSoft: "#FDEBDC",
-  orInk: "#8A4204",
-  gr: "#0E8A5F",
-  grSoft: "#E0F2EA",
-  grInk: "#0A5D40",
-  rd: "#C8372B",
-  rdSoft: "#FBE7E4",
-  rdInk: "#8E241B",
+  co: "#1F5EFF",
+  coFill: "#1F5EFF",
+  coSoft: "#E4ECFF",
+  coInk: "#1340C2",
+  or: "#E8590C",
+  orSoft: "#FFEBD9",
+  orInk: "#9A3A08",
+  gr: "#147A37",
+  grSoft: "#DDF3E3",
+  grInk: "#11692F",
+  rd: "#C4281C",
+  rdSoft: "#FDE6E4",
+  rdInk: "#A82217",
+  /** streak flame */
+  flame: "#FF7A00",
+  /** XP bolt, trophies */
+  gold: "#F5A300",
 
   /* ── Glass nav ── */
-  glassBackground: "rgba(250,250,249,.72)",
-  glassBorder: "rgba(255,255,255,.6)",
-  navActiveText: "#2B4AE2",
-  navActiveBg: "#E7EAFD",
-  navInactiveText: "#5E636B",
+  glassBackground: "rgba(249,249,251,.78)",
+  glassBorder: "rgba(0,0,0,.07)",
+  navActiveText: "#1F5EFF",
+  navActiveBg: "rgba(118,118,128,.12)",
+  navInactiveText: "#1C1C1E",
 
-  /* Shadow used under raised cards and the floating tab pill. */
-  shadow: "0 10px 30px rgba(16,17,20,.12)",
-  shadowSoft: "0 14px 34px rgba(16,17,20,.07)",
+  /* Shadow under the floating tab bar and popovers; cards get the soft one. */
+  shadow: "0 10px 30px rgba(0,0,0,.12)",
+  shadowSoft: "0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05)",
 };
 
 /* ── Dark palette ── */
 const dark: typeof light = {
   /* ── MD3-shaped aliases (existing call sites) ── */
-  primary: "#7A92FF",
-  primaryContainer: "#3A52C4",
-  primaryFixed: "#1B2450",
-  onPrimaryFixed: "#C3CEFF",
+  primary: "#7FA2FF",
+  primaryContainer: "#3A6CF5",
+  primaryFixed: "rgba(77,130,255,.2)",
+  onPrimaryFixed: "#C2D3FF",
   secondary: "#FF9F4D",
-  secondaryContainer: "#C7701F",
-  secondaryFixed: "#3A2210",
-  tertiary: "#3FD69C",
-  tertiaryContainer: "#1E8259",
-  tertiaryFixed: "#122A21",
-  onTertiaryFixed: "#9FEBCB",
+  secondaryContainer: "#C2410C",
+  secondaryFixed: "rgba(255,138,42,.18)",
+  tertiary: "#30D158",
+  tertiaryContainer: "#187F38",
+  tertiaryFixed: "rgba(48,209,88,.18)",
+  onTertiaryFixed: "#7DE69A",
   onTertiaryContainer: "#FF9F4D",
-  error: "#FF8A7A",
-  errorContainer: "#3A1A16",
-  success: "#3FD69C",
-  danger: "#FF8A7A",
-  background: "#0C0D0F",
-  surfaceLowest: "#17191C",
-  surfaceLow: "#141619",
-  surfaceContainer: "#1F2226",
-  surfaceHigh: "#25282D",
-  surfaceHighest: "#2D3036",
-  onSurface: "#F1F1EF",
-  onSurfaceVariant: "#A7ACB4",
-  outline: "#767C85",
-  outlineVariant: "#2E3237",
+  error: "#FF6B60",
+  errorContainer: "rgba(255,69,58,.18)",
+  success: "#30D158",
+  danger: "#FF6B60",
+  background: "#000000",
+  surfaceLowest: "#1C1C1E",
+  surfaceLow: "#000000",
+  surfaceContainer: "#2C2C2E",
+  surfaceHigh: "#3A3A3C",
+  surfaceHighest: "#48484A",
+  onSurface: "#FFFFFF",
+  onSurfaceVariant: "#D1D1D6",
+  outline: "#AEAEB2",
+  outlineVariant: "#38383A",
 
   /* ── Design tokens ── */
-  ink: "#F1F1EF",
-  ink70: "#A7ACB4",
-  ink45: "#767C85",
-  ink25: "#4A4F57",
-  line: "rgba(255,255,255,.10)",
-  line2: "rgba(255,255,255,.06)",
-  card: "#17191C",
-  card2: "#1F2226",
-  sunk: "#25282D",
+  ink: "#FFFFFF",
+  ink70: "#D1D1D6",
+  ink45: "#AEAEB2",
+  ink25: "#636366",
+  line: "rgba(84,84,88,.55)",
+  line2: "rgba(84,84,88,.3)",
+  card: "#1C1C1E",
+  card2: "#2C2C2E",
+  sunk: "#3A3A3C",
+  fill: "rgba(118,118,128,.24)",
 
-  co: "#7A92FF",
-  coSoft: "#1B2450",
-  coInk: "#C3CEFF",
+  co: "#7FA2FF",
+  coFill: "#3A6CF5",
+  coSoft: "rgba(77,130,255,.2)",
+  coInk: "#C2D3FF",
   or: "#FF9F4D",
-  orSoft: "#3A2210",
-  orInk: "#FFD1A6",
-  gr: "#3FD69C",
-  grSoft: "#122A21",
-  grInk: "#9FEBCB",
-  rd: "#FF8A7A",
-  rdSoft: "#3A1A16",
-  rdInk: "#FFC4B9",
+  orSoft: "rgba(255,138,42,.18)",
+  orInk: "#FFB577",
+  gr: "#30D158",
+  grSoft: "rgba(48,209,88,.18)",
+  grInk: "#7DE69A",
+  rd: "#FF6B60",
+  rdSoft: "rgba(255,69,58,.18)",
+  rdInk: "#FF9A92",
+  flame: "#FF9F0A",
+  gold: "#FFC22E",
 
   /* ── Glass nav ── */
-  glassBackground: "rgba(20,22,25,.70)",
-  glassBorder: "rgba(255,255,255,.12)",
-  navActiveText: "#7A92FF",
-  navActiveBg: "#1B2450",
-  navInactiveText: "#767C85",
+  glassBackground: "rgba(40,40,44,.72)",
+  glassBorder: "rgba(255,255,255,.1)",
+  navActiveText: "#7FA2FF",
+  navActiveBg: "rgba(118,118,128,.24)",
+  navInactiveText: "#FFFFFF",
 
-  shadow: "0 10px 30px rgba(0,0,0,.45)",
-  shadowSoft: "0 14px 34px rgba(0,0,0,.35)",
+  shadow: "0 10px 30px rgba(0,0,0,.5)",
+  shadowSoft: "none",
 };
 
 export type Palette = typeof light;
@@ -198,10 +210,12 @@ export function getColors(isDark: boolean): Palette {
 }
 
 /* ── Type ──
-   Two families, matching the design's `--ui` / `--ed`.
-   `headline` is the UI sans; `body` is the editorial serif used for
-   display headings, large numerals and the Dutch source text. */
+   Two families, both native on each phone.
+   `headline` is the UI face: SF Pro on Apple devices, the system face
+   (Roboto / One UI Sans) on Android.
+   `body` is the display face for titles, large numerals and target-language
+   text: SF Pro Rounded on Apple devices, Nunito (bundled) elsewhere. */
 export const font = {
-  headline: "'Instrument Sans', system-ui, -apple-system, sans-serif",
-  body: "'Instrument Serif', Georgia, serif",
+  headline: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif",
+  body: "ui-rounded, 'SF Pro Rounded', Nunito, -apple-system, system-ui, sans-serif",
 };

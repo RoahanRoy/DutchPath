@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 const font = {
-  headline: "'Instrument Sans', system-ui, sans-serif",
-  body: "'Instrument Serif', Georgia, serif",
+  headline: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif",
+  body: "ui-rounded, 'SF Pro Rounded', Nunito, -apple-system, system-ui, sans-serif",
 };
 
 /**
@@ -30,14 +30,14 @@ export function MarketingFooter() {
             fontFamily: font.body, fontSize: 22, fontWeight: 400, color: "var(--ink)", letterSpacing: "-0.01em",
           }}>
             
-            DutchPath
+            Parley
           </div>
           <p style={{
             margin: "10px 0 0", maxWidth: 420,
             fontFamily: font.body, fontSize: 13, lineHeight: 1.65,
             color: "var(--on-surface-variant)",
           }}>
-            DutchPath organises publicly documented Dutch admin deadlines and exam
+            Parley organises publicly documented Dutch admin deadlines and exam
             preparation. It is not legal, tax or immigration advice, and it is not
             affiliated with the Belastingdienst, the IND or any Dutch government
             body. Always confirm against the official source before you act.

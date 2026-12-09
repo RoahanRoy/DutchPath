@@ -55,7 +55,7 @@ function isInstalled(): boolean {
 }
 
 /**
- * A one-time hint showing iOS users how to install DutchPath to the home
+ * A one-time hint showing iOS users how to install Parley to the home
  * screen. Renders nothing on desktop, on Android, inside the installed app, or
  * once dismissed — so the browser experience is untouched for everyone else.
  *
@@ -95,7 +95,7 @@ export function InstallPrompt() {
     <div
       className="fm-fade-up md:hidden"
       role="dialog"
-      aria-label="Install DutchPath"
+      aria-label="Install Parley"
       style={{
         position: "fixed",
         left: 24,
@@ -128,7 +128,7 @@ export function InstallPrompt() {
 
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: 14, fontWeight: 700, color: c.onSurface, marginBottom: 4 }}>
-          Install DutchPath
+          Install Parley
         </p>
         <p style={{ fontSize: 13, lineHeight: 1.5, color: c.onSurfaceVariant }}>
           Tap <ShareIcon color={c.primary} /> in the Safari toolbar, then{" "}

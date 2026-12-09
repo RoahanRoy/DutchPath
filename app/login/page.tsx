@@ -64,7 +64,7 @@ export default function LoginPage() {
           <span className="mso mso-fill" style={{ fontSize: 24, color: "#fff" }}>route</span>
         </div>
 
-        <Kicker c={c} style={{ letterSpacing: "0.2em" }}>DutchPath</Kicker>
+        <Kicker c={c} style={{ letterSpacing: "0.2em" }}>Parley</Kicker>
         <Display c={c} style={{ fontSize: 36, margin: "10px 0 8px" }}>Welkom terug</Display>
         <p style={{ fontSize: 14, lineHeight: 1.6, color: c.ink70, margin: "0 0 26px" }}>
           Your streak is exactly where you left it.

@@ -12,18 +12,18 @@ import type { MetadataRoute } from "next";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "DutchPath — Learn Dutch for Inburgering",
-    short_name: "DutchPath",
+    name: "Parley — Learn languages for everyday life",
+    short_name: "Parley",
     description:
-      "A progressive learning platform for the Dutch Inburgering (civic integration) exam. Lessons, writing, listening, vocabulary and KNM at A2 and B1.",
+      "Learn Korean, Dutch and Spanish from zero, a few minutes a day, plus prep for the Dutch Inburgering exam.",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
     // Splash background. Matches --background (light) so launching the app does
     // not flash a colour the UI never uses.
-    background_color: "#F4F4F2",
-    theme_color: "#F4F4F2",
+    background_color: "#F2F2F7",
+    theme_color: "#F2F2F7",
     lang: "en",
     dir: "ltr",
     categories: ["education"],

@@ -5,8 +5,8 @@ import { guideSlug, deadlineSummary, SEVERITY_LABEL } from "@/lib/settle/guides"
 import { absoluteUrl } from "@/lib/site";
 
 const font = {
-  headline: "'Instrument Sans', system-ui, sans-serif",
-  body: "'Instrument Serif', Georgia, serif",
+  headline: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif",
+  body: "ui-rounded, 'SF Pro Rounded', Nunito, -apple-system, system-ui, sans-serif",
 };
 
 /**
@@ -21,7 +21,7 @@ const font = {
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Dutch arrival and admin deadlines — DutchPath guides",
+  title: "Dutch arrival and admin deadlines — Parley guides",
   description:
     "Registration, BSN, DigiD, health insurance, the 30% ruling and residence permits: what each one is, when it is due, and the official source for it.",
   alternates: { canonical: absoluteUrl("/guides") },

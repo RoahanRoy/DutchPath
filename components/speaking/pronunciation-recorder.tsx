@@ -68,7 +68,7 @@ const CONSENT_TEXT: Record<Exclude<Engine, "self">, string> = {
   azure:
     "To score your pronunciation, your voice is sent to Microsoft Azure Speech while you speak. It isn't stored, by us or for training. Only your scores are saved.",
   browser:
-    "Feedback uses your browser's built-in speech recognition, so your voice goes to Google (Chrome, Edge) or Apple (Safari) while you speak. DutchPath doesn't receive or store it. Only your scores are saved.",
+    "Feedback uses your browser's built-in speech recognition, so your voice goes to Google (Chrome, Edge) or Apple (Safari) while you speak. Parley doesn't receive or store it. Only your scores are saved.",
 };
 
 export function scoreTone(c: Palette, score: number) {

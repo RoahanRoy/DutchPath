@@ -8,8 +8,8 @@ import { stashRun } from "@/lib/settle/ruling-stash";
 import { netPayHrefFromCheck } from "@/lib/settle/net-pay";
 
 const font = {
-  headline: "'Instrument Sans', system-ui, sans-serif",
-  body: "'Instrument Serif', Georgia, serif",
+  headline: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif",
+  body: "ui-rounded, 'SF Pro Rounded', Nunito, -apple-system, system-ui, sans-serif",
 };
 
 /** Where the user is sent to sign in, and where they come back to. */

@@ -22,7 +22,7 @@ import { ChecklistClient, type ChecklistRule } from "./checklist-client";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Expat checklist for the Netherlands — BSN, DigiD, health insurance — DutchPath",
+  title: "Expat checklist for the Netherlands — BSN, DigiD, health insurance — Parley",
   description:
     "Every admin step for your first months in the Netherlands, in order: municipality registration and your BSN, DigiD, Dutch health insurance, a GP, a bank account and your IND residence permit. What to bring, how to book, official links. Free, no account needed.",
   alternates: { canonical: absoluteUrl("/expat-checklist-netherlands") },

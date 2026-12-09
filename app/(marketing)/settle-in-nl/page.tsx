@@ -6,8 +6,8 @@ import { LeadForm } from "@/components/marketing/lead-form";
 import { SignedInRedirect } from "@/components/marketing/signed-in-redirect";
 
 const font = {
-  headline: "'Instrument Sans', system-ui, sans-serif",
-  body: "'Instrument Serif', Georgia, serif",
+  headline: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif",
+  body: "ui-rounded, 'SF Pro Rounded', Nunito, -apple-system, system-ui, sans-serif",
 };
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -91,7 +91,7 @@ const COPY = {
 
 export const metadata: Metadata = {
   // TODO — replace with real SEO copy once the page copy is written.
-  title: "TODO — Settling in the Netherlands | DutchPath",
+  title: "TODO — Settling in the Netherlands | Parley",
   description:
     "TODO — 150-160 character meta description covering the 30% ruling check and the arrival deadline timeline.",
   alternates: { canonical: absoluteUrl("/settle-in-nl") },

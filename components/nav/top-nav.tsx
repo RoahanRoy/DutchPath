@@ -118,7 +118,7 @@ export function TopNav() {
         display: "flex", alignItems: "center", justifyContent: "space-between",
       }}>
         <Link href="/dashboard" style={{ textDecoration: "none" }}>
-          <span style={{ fontFamily: font.body, fontSize: 24, fontWeight: 400, color: c.ink, letterSpacing: "-0.01em" }}>DutchPath</span>
+          <span style={{ fontFamily: font.body, fontSize: 24, fontWeight: 400, color: c.ink, letterSpacing: "-0.01em" }}>Parley</span>
         </Link>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           {profile && (

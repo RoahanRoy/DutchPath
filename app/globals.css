@@ -1,10 +1,10 @@
 @import "tailwindcss";
-@import "@fontsource/instrument-sans/400.css";
-@import "@fontsource/instrument-sans/500.css";
-@import "@fontsource/instrument-sans/600.css";
-@import "@fontsource/instrument-sans/700.css";
-@import "@fontsource/instrument-serif/400.css";
-@import "@fontsource/instrument-serif/400-italic.css";
+/* Nunito stands in for SF Pro Rounded off Apple devices (see font.body in
+   lib/use-theme.ts). UI text uses the phone's own system face. */
+@import "@fontsource/nunito/600.css";
+@import "@fontsource/nunito/700.css";
+@import "@fontsource/nunito/800.css";
+@import "@fontsource/nunito/900.css";
 /* Material Symbols — self-hosted from /public/fonts */
 @font-face {
   font-family: "Material Symbols Outlined";
@@ -15,132 +15,132 @@
 }
 
 :root {
-  --background: #F4F4F2;
-  --foreground: #101114;
-  --primary: #2B4AE2;
-  --primary-container: #1E3ACB;
-  --primary-fixed: #E7EAFD;
-  --on-primary-fixed: #152C9E;
-  --accent: #E8720C;
-  --success: #0E8A5F;
-  --danger: #C8372B;
-  --error: #C8372B;
-  --error-container: #FBE7E4;
-  --gold: #E8A00C;
+  --background: #F2F2F7;
+  --foreground: #000000;
+  --primary: #1F5EFF;
+  --primary-container: #1340C2;
+  --primary-fixed: #E4ECFF;
+  --on-primary-fixed: #1340C2;
+  --accent: #E8590C;
+  --success: #147A37;
+  --danger: #C4281C;
+  --error: #C4281C;
+  --error-container: #FDE6E4;
+  --gold: #F5A300;
   --card-bg: #FFFFFF;
-  --border: rgba(16, 17, 20, 0.09);
-  --muted: #4A4E56;
+  --border: rgba(60, 60, 67, 0.16);
+  --muted: #6C6C70;
 
   /* surface stack */
-  --surface: #F4F4F2;
+  --surface: #F2F2F7;
   --surface-container-lowest: #FFFFFF;
-  --surface-container-low: #F4F4F2;
-  --surface-container: #EFEFEC;
-  --surface-container-high: #E7E7E3;
-  --surface-container-highest: #E0E0DB;
+  --surface-container-low: #F2F2F7;
+  --surface-container: #EFEFF4;
+  --surface-container-high: #E5E5EA;
+  --surface-container-highest: #D1D1D6;
 
   /* secondary / tertiary */
-  --secondary: #E8720C;
-  --secondary-container: #C25E06;
-  --secondary-fixed: #FDEBDC;
-  --tertiary-fixed: #E0F2EA;
-  --on-tertiary-container: #E8720C;
+  --secondary: #E8590C;
+  --secondary-container: #C2410C;
+  --secondary-fixed: #FFEBD9;
+  --tertiary-fixed: #DDF3E3;
+  --on-tertiary-container: #E8590C;
 
   /* passage accent — tinted left border on reading cards */
-  --passage-accent: #2B4AE2;
+  --passage-accent: #1F5EFF;
 
   /* text & outlines */
-  --on-surface: #101114;
-  --on-surface-variant: #4A4E56;
-  --outline: #5E636B;
-  --outline-variant: #DCDCD7;
+  --on-surface: #000000;
+  --on-surface-variant: #3A3A3C;
+  --outline: #6C6C70;
+  --outline-variant: #D1D1D6;
 
   /* ── Design tokens (mirror of lib/use-theme.ts) ── */
-  --ink: #101114;
-  --ink70: #4A4E56;
-  --ink45: #5E636B;
-  --ink25: #8C9299;
-  --line: rgba(16, 17, 20, 0.09);
-  --line2: rgba(16, 17, 20, 0.05);
+  --ink: #000000;
+  --ink70: #3A3A3C;
+  --ink45: #6C6C70;
+  --ink25: #AEAEB2;
+  --line: rgba(60, 60, 67, 0.16);
+  --line2: rgba(60, 60, 67, 0.08);
   --card: #FFFFFF;
-  --card2: #EFEFEC;
-  --sunk: #E7E7E3;
-  --co: #2B4AE2;
-  --co-soft: #E7EAFD;
-  --co-ink: #152C9E;
-  --or: #E8720C;
-  --or-soft: #FDEBDC;
-  --or-ink: #8A4204;
-  --gr: #0E8A5F;
-  --gr-soft: #E0F2EA;
-  --rd: #C8372B;
-  --rd-soft: #FBE7E4;
-  --glass: rgba(250, 250, 249, 0.72);
-  --glass-line: rgba(255, 255, 255, 0.6);
+  --card2: #EFEFF4;
+  --sunk: #E5E5EA;
+  --co: #1F5EFF;
+  --co-soft: #E4ECFF;
+  --co-ink: #1340C2;
+  --or: #E8590C;
+  --or-soft: #FFEBD9;
+  --or-ink: #9A3A08;
+  --gr: #147A37;
+  --gr-soft: #DDF3E3;
+  --rd: #C4281C;
+  --rd-soft: #FDE6E4;
+  --glass: rgba(249, 249, 251, 0.78);
+  --glass-line: rgba(0, 0, 0, 0.07);
 }
 
 .dark {
-  --background: #0C0D0F;
-  --foreground: #F1F1EF;
-  --primary: #7A92FF;
-  --primary-container: #3A52C4;
-  --primary-fixed: #1B2450;
-  --on-primary-fixed: #C3CEFF;
+  --background: #000000;
+  --foreground: #FFFFFF;
+  --primary: #7FA2FF;
+  --primary-container: #3A6CF5;
+  --primary-fixed: rgba(77, 130, 255, 0.2);
+  --on-primary-fixed: #C2D3FF;
   --accent: #FF9F4D;
-  --success: #3FD69C;
-  --danger: #FF8A7A;
-  --error: #FF8A7A;
-  --error-container: #3A1A16;
-  --gold: #FFC64D;
-  --card-bg: #17191C;
-  --border: rgba(255, 255, 255, 0.10);
-  --muted: #A7ACB4;
+  --success: #30D158;
+  --danger: #FF6B60;
+  --error: #FF6B60;
+  --error-container: rgba(255, 69, 58, 0.18);
+  --gold: #FFC22E;
+  --card-bg: #1C1C1E;
+  --border: rgba(84, 84, 88, 0.55);
+  --muted: #AEAEB2;
 
   /* surface stack — dark */
-  --surface: #0C0D0F;
-  --surface-container-lowest: #17191C;
-  --surface-container-low: #141619;
-  --surface-container: #1F2226;
-  --surface-container-high: #25282D;
-  --surface-container-highest: #2D3036;
+  --surface: #000000;
+  --surface-container-lowest: #1C1C1E;
+  --surface-container-low: #000000;
+  --surface-container: #2C2C2E;
+  --surface-container-high: #3A3A3C;
+  --surface-container-highest: #48484A;
 
   /* secondary / tertiary — dark */
   --secondary: #FF9F4D;
-  --secondary-container: #C7701F;
-  --secondary-fixed: #3A2210;
-  --tertiary-fixed: #122A21;
+  --secondary-container: #C2410C;
+  --secondary-fixed: rgba(255, 138, 42, 0.18);
+  --tertiary-fixed: rgba(48, 209, 88, 0.18);
   --on-tertiary-container: #FF9F4D;
 
-  --passage-accent: #7A92FF;
+  --passage-accent: #7FA2FF;
 
   /* text & outlines — dark */
-  --on-surface: #F1F1EF;
-  --on-surface-variant: #A7ACB4;
-  --outline: #767C85;
-  --outline-variant: #2E3237;
+  --on-surface: #FFFFFF;
+  --on-surface-variant: #D1D1D6;
+  --outline: #AEAEB2;
+  --outline-variant: #38383A;
 
   /* ── Design tokens — dark ── */
-  --ink: #F1F1EF;
-  --ink70: #A7ACB4;
-  --ink45: #767C85;
-  --ink25: #4A4F57;
-  --line: rgba(255, 255, 255, 0.10);
-  --line2: rgba(255, 255, 255, 0.06);
-  --card: #17191C;
-  --card2: #1F2226;
-  --sunk: #25282D;
-  --co: #7A92FF;
-  --co-soft: #1B2450;
-  --co-ink: #C3CEFF;
+  --ink: #FFFFFF;
+  --ink70: #D1D1D6;
+  --ink45: #AEAEB2;
+  --ink25: #636366;
+  --line: rgba(84, 84, 88, 0.55);
+  --line2: rgba(84, 84, 88, 0.3);
+  --card: #1C1C1E;
+  --card2: #2C2C2E;
+  --sunk: #3A3A3C;
+  --co: #7FA2FF;
+  --co-soft: rgba(77, 130, 255, 0.2);
+  --co-ink: #C2D3FF;
   --or: #FF9F4D;
-  --or-soft: #3A2210;
-  --or-ink: #FFD1A6;
-  --gr: #3FD69C;
-  --gr-soft: #122A21;
-  --rd: #FF8A7A;
-  --rd-soft: #3A1A16;
-  --glass: rgba(20, 22, 25, 0.70);
-  --glass-line: rgba(255, 255, 255, 0.12);
+  --or-soft: rgba(255, 138, 42, 0.18);
+  --or-ink: #FFB577;
+  --gr: #30D158;
+  --gr-soft: rgba(48, 209, 88, 0.18);
+  --rd: #FF6B60;
+  --rd-soft: rgba(255, 69, 58, 0.18);
+  --glass: rgba(40, 40, 44, 0.72);
+  --glass-line: rgba(255, 255, 255, 0.1);
 }
 
 /* ── App chrome offsets ──
@@ -196,7 +196,7 @@ body {
   overflow-x: hidden;
   background-color: var(--background);
   color: var(--foreground);
-  font-family: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
 }
 
 :focus-visible {
@@ -262,7 +262,7 @@ body {
 @keyframes dpPop { 0% { opacity: 0; transform: scale(0.82); } 60% { transform: scale(1.04); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes dpStamp { 0% { opacity: 0; transform: scale(1.9) rotate(-14deg); } 55% { opacity: 1; transform: scale(0.96) rotate(-7deg); } 100% { opacity: 1; transform: scale(1) rotate(-7deg); } }
 @keyframes dpGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes dpGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(43,74,226,.35); } 50% { box-shadow: 0 0 0 12px rgba(43,74,226,0); } }
+@keyframes dpGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(31,94,255,.35); } 50% { box-shadow: 0 0 0 12px rgba(31,94,255,0); } }
 @keyframes dpFloat { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-54px); } }
 @keyframes dpSheet { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes dpShine { 0% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }

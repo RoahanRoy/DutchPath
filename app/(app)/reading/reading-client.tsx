@@ -16,8 +16,8 @@ interface Props {
 type WeekFilter = "all" | 1 | 2 | 3 | 4;
 
 const font = {
-  headline: "'Instrument Sans', system-ui, sans-serif",
-  body: "'Instrument Serif', Georgia, serif",
+  headline: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif",
+  body: "ui-rounded, 'SF Pro Rounded', Nunito, -apple-system, system-ui, sans-serif",
 };
 
 const typeIcons: Record<string, string> = { reading: "auto_stories", grammar: "description", vocabulary: "translate", listening: "headphones" };

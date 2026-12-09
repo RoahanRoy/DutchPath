@@ -105,7 +105,7 @@ export default function SignupPage() {
           <span className="mso mso-fill" style={{ fontSize: 24, color: "#fff" }}>route</span>
         </div>
 
-        <Kicker c={c} style={{ letterSpacing: "0.2em" }}>DutchPath</Kicker>
+        <Kicker c={c} style={{ letterSpacing: "0.2em" }}>Parley</Kicker>
         <Display c={c} style={{ fontSize: 36, margin: "10px 0 8px" }}>
           Everything the Netherlands asks of you. <em style={{ color: c.co }}>In order.</em>
         </Display>

@@ -8,8 +8,8 @@ import { SettleDisclaimer } from "@/components/settle-disclaimer";
 import { LeadForm } from "@/components/marketing/lead-form";
 
 const font = {
-  headline: "'Instrument Sans', system-ui, sans-serif",
-  body: "'Instrument Serif', Georgia, serif",
+  headline: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif",
+  body: "ui-rounded, 'SF Pro Rounded', Nunito, -apple-system, system-ui, sans-serif",
 };
 
 /**
@@ -38,10 +38,10 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { slug } = await params;
   const rule = findRuleBySlug(await getActiveRules(), slug);
-  if (!rule) return { title: "Guide not found — DutchPath" };
+  if (!rule) return { title: "Guide not found — Parley" };
 
   return {
-    title: `${rule.title_en} — DutchPath`,
+    title: `${rule.title_en} — Parley`,
     description: rule.summary_en,
     alternates: { canonical: absoluteUrl(`/guides/${slug}`) },
   };
@@ -67,7 +67,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             description: rule.summary_en,
             dateModified: rule.effective_from,
             mainEntityOfPage: absoluteUrl(`/guides/${slug}`),
-            publisher: { "@type": "Organization", name: "DutchPath" },
+            publisher: { "@type": "Organization", name: "Parley" },
           }),
         }}
       />

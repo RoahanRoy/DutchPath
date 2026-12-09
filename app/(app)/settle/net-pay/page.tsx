@@ -65,7 +65,7 @@ export default async function NetPayPage({
           style={{
             display: "flex", alignItems: "center", gap: 12, padding: 16, borderRadius: 18,
             textDecoration: "none", background: "var(--co-soft)", color: "var(--co-ink)",
-            fontFamily: "'Instrument Sans', system-ui, sans-serif",
+            fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif",
           }}
         >
           <span className="mso" aria-hidden="true" style={{ fontSize: 22 }}>fact_check</span>

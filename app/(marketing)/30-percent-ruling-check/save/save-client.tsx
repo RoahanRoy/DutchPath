@@ -12,8 +12,8 @@ import type { Database, Json } from "@/lib/supabase/types";
 type RulingCheckInsert = Database["public"]["Tables"]["settle_ruling_checks"]["Insert"];
 
 const font = {
-  headline: "'Instrument Sans', system-ui, sans-serif",
-  body: "'Instrument Serif', Georgia, serif",
+  headline: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif",
+  body: "ui-rounded, 'SF Pro Rounded', Nunito, -apple-system, system-ui, sans-serif",
 };
 
 const CHECK_PATH = "/30-percent-ruling-check";
