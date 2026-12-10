@@ -256,7 +256,7 @@ export function DashboardClient({
           >
             <span className="dp-shine" aria-hidden />
             <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(255,255,255,.72)" }}>
+              <span style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: "rgba(255,255,255,.72)" }}>
                 Vandaag · {lessonTypeLabel(nextLesson.type)}
               </span>
               <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.06em", color: "rgba(255,255,255,.72)" }}>
@@ -389,7 +389,7 @@ export function DashboardClient({
             className="tap-shrink"
             style={{
               textDecoration: "none", display: "block",
-              border: `1px solid ${c.line2}`, background: c.card, borderRadius: 18, padding: 16,
+              boxShadow: c.shadowSoft, background: c.card, borderRadius: 18, padding: 16,
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
@@ -439,7 +439,7 @@ function CompactTrackRow({
       className="tap-shrink"
       style={{
         textDecoration: "none",
-        border: `1px solid ${c.line2}`,
+        boxShadow: c.shadowSoft,
         background: c.card,
         borderRadius: 22,
         padding: 18,
@@ -452,7 +452,7 @@ function CompactTrackRow({
         <span className="mso" style={{ fontSize: 24, color: "#fff" }}>{icon}</span>
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "block", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: t.fg }}>
+        <span style={{ display: "block", fontSize: 12.5, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: t.fg }}>
           {kicker}
         </span>
         <span style={{ display: "block", fontFamily: font.body, fontSize: 21, lineHeight: 1.15, color: c.ink, marginTop: 4 }}>

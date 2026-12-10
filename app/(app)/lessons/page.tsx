@@ -12,7 +12,7 @@ export default async function LessonsPage() {
 
   const level = profile.current_level ?? "A2";
   const examDone = level === "B1" ? profile.b1_exam_completed : profile.exam_completed;
-  if (examDone) redirect("/dashboard");
+  if (examDone) redirect("/exam");
 
   // Lessons are shared reference content (cached); only the user's own
   // progress must hit the DB live.

@@ -471,7 +471,7 @@ export function RulingFlow({ prefill, backLink, onComplete, resultCta }: RulingF
 
           {/* ── Why ── */}
           <section className="fm-fade-up" style={{ marginBottom: 20 }}>
-            <h2 style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.15em", color: c.onSurfaceVariant, margin: "0 0 12px" }}>
+            <h2 style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: c.onSurfaceVariant, margin: "0 0 12px" }}>
               Why
             </h2>
             <ul style={{
@@ -497,7 +497,7 @@ export function RulingFlow({ prefill, backLink, onComplete, resultCta }: RulingF
 
           {/* ── The figures used ── */}
           <section className="fm-fade-up" style={{ marginBottom: 20 }}>
-            <h2 style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.15em", color: c.onSurfaceVariant, margin: "0 0 12px" }}>
+            <h2 style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: c.onSurfaceVariant, margin: "0 0 12px" }}>
               Figures used
             </h2>
             <div style={{
@@ -532,7 +532,7 @@ export function RulingFlow({ prefill, backLink, onComplete, resultCta }: RulingF
 
           {/* ── What to do next ── */}
           <section className="fm-fade-up" style={{ marginBottom: 24 }}>
-            <h2 style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.15em", color: c.onSurfaceVariant, margin: "0 0 12px" }}>
+            <h2 style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: c.onSurfaceVariant, margin: "0 0 12px" }}>
               What to do next
             </h2>
             <ol style={{
@@ -608,7 +608,7 @@ export function RulingFlow({ prefill, backLink, onComplete, resultCta }: RulingF
               <span className="mso" aria-hidden="true" style={{ fontSize: 18 }}>arrow_back</span>
               Back
             </button>
-            <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: c.onSurfaceVariant }}>
+            <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: c.onSurfaceVariant }}>
               Question {index + 1} of {visible.length}
             </span>
           </div>

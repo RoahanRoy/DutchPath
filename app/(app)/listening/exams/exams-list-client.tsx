@@ -43,7 +43,7 @@ export function ExamsListClient({ exams, level }: { exams: ExamWithStats[]; leve
                 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: c.primary, marginBottom: 4 }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: c.primary, marginBottom: 4 }}>
                         Mock {exam.position} · {exam.level}
                       </div>
                       <h3 style={{ fontSize: 18, fontWeight: 700, color: c.onSurface, margin: 0, lineHeight: 1.2 }}>

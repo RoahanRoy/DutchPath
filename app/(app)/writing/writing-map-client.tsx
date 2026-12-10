@@ -82,7 +82,7 @@ export function WritingMapClient({ tasks, writingExamDate, level }: Props) {
     <Screen>
       <GlassHeader
         c={c}
-        back="/learn"
+        back="/exam"
         title={`Schrijven · ${totalCount} opdrachten`}
         trailing={
           <span style={{ fontSize: 11.5, fontWeight: 600, color: c.ink45, flex: "none" }}>
@@ -154,7 +154,7 @@ export function WritingMapClient({ tasks, writingExamDate, level }: Props) {
           return (
             <div key={week} style={{ marginTop: 8 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-                <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: c.ink45 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: c.ink45 }}>
                   Week {week} · {WEEK_SUBTITLES[week] ?? "Opdrachten"}
                 </span>
                 <span style={{ flex: 1, height: 1, background: c.line }} />
@@ -205,7 +205,7 @@ export function WritingMapClient({ tasks, writingExamDate, level }: Props) {
                       </span>
 
                       <span style={{ flex: 1, minWidth: 0 }}>
-                        <span style={{ display: "block", fontSize: 10, fontWeight: 700, letterSpacing: "0.13em", textTransform: "uppercase", color: c.ink45 }}>
+                        <span style={{ display: "block", fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: c.ink45 }}>
                           Dag {task.day} · {TYPE_LABELS[task.task_type]}
                         </span>
                         <span style={{ display: "block", fontFamily: font.body, fontSize: 18, lineHeight: 1.2, color: c.ink, marginTop: 3 }}>
@@ -253,7 +253,7 @@ export function WritingMapClient({ tasks, writingExamDate, level }: Props) {
               <div style={{ width: 40, height: 4, borderRadius: 9999, background: c.ink25, margin: "0 auto 16px" }} />
 
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: c.or }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: c.or }}>
                   {TYPE_LABELS[selectedTask.task_type]}
                 </span>
                 <span style={{ fontSize: 11.5, fontWeight: 600, color: c.ink45 }}>

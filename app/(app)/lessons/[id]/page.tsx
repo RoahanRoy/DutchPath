@@ -6,7 +6,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const profile = await getProfile();
   if (!profile) redirect("/login");
-  if (profile.exam_completed) redirect("/dashboard");
+  if (profile.exam_completed) redirect("/exam");
 
   const supabase = await createClient();
 

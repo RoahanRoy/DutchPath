@@ -393,7 +393,7 @@ export function KnmClient() {
               </div>
               <div style={{
                 display: "flex", alignItems: "center", gap: 8, marginBottom: 10,
-                fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase",
+                fontSize: 11, fontWeight: 800, letterSpacing: "0.05em", textTransform: "uppercase",
                 color: c.onSurfaceVariant,
               }}>
                 <span>Vraag {examIdx + 1} / {exam.questions.length}</span>
@@ -550,7 +550,7 @@ export function KnmClient() {
       <div style={{ maxWidth: 672, margin: "0 auto", padding: "24px 24px 140px" }}>
         {/* Hero */}
         <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: c.ink45 }}>
+          <div style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: c.ink45 }}>
             KNM · Kennis Nederlandse Maatschappij
           </div>
           <h1 style={{ fontFamily: font.body, fontWeight: 400, fontSize: 32, lineHeight: 1.08, letterSpacing: "-0.01em", color: c.ink, margin: "8px 0 0" }}>
@@ -581,7 +581,7 @@ export function KnmClient() {
             <span className="mso mso-fill" style={{ color: "#fff", fontSize: 28 }}>quiz</span>
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 10, fontWeight: 800, color: "rgba(255,255,255,0.7)", letterSpacing: "0.1em", textTransform: "uppercase" }}>
+            <div style={{ fontSize: 12, fontWeight: 800, color: "rgba(255,255,255,0.7)", letterSpacing: "0.05em", textTransform: "uppercase" }}>
               Willekeurig proefexamen
             </div>
             <div style={{ fontSize: 17, fontWeight: 800, color: "#fff", letterSpacing: "-0.015em" }}>
@@ -604,7 +604,7 @@ export function KnmClient() {
         </div>
 
         {/* Fixed full-length mock exams */}
-        <h2 style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: c.ink45, marginBottom: 12 }}>
+        <h2 style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: c.ink45, marginBottom: 12 }}>
           Volledige proefexamens · A2
         </h2>
         <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 28 }}>
@@ -617,7 +617,7 @@ export function KnmClient() {
               style={{
                 width: "100%", textAlign: "left", cursor: "pointer",
                 background: c.card, borderRadius: 18, padding: 16,
-                border: `1px solid ${c.line2}`,
+                boxShadow: c.shadowSoft,
                 display: "flex", flexDirection: "column", gap: 10,
               }}
             >
@@ -630,7 +630,7 @@ export function KnmClient() {
                   <span className="mso mso-fill" style={{ color: c.co, fontSize: 22 }}>assignment</span>
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: c.primary }}>
+                  <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.05em", textTransform: "uppercase", color: c.primary }}>
                     Examen {m.position} · {m.level}
                   </div>
                   <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: "-0.01em", marginTop: 2 }}>
@@ -661,7 +661,7 @@ export function KnmClient() {
         </div>
 
         {/* Topics grid */}
-        <h2 style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: c.ink45, marginBottom: 12 }}>
+        <h2 style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: c.ink45, marginBottom: 12 }}>
           Thema&apos;s
         </h2>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -675,7 +675,7 @@ export function KnmClient() {
                 onClick={() => startTopic(t)}
                 style={{
                   textAlign: "left", cursor: "pointer",
-                  border: `1px solid ${c.line2}`,
+                  boxShadow: c.shadowSoft,
                   background: c.card, borderRadius: 17, padding: 14,
                   display: "flex", flexDirection: "column", gap: 10, minHeight: 140,
                 }}
@@ -706,9 +706,9 @@ export function KnmClient() {
         {/* About the exam */}
         <section style={{
           marginTop: 28, background: c.card, borderRadius: 18, padding: 18,
-          border: `1px solid ${c.line2}`,
+          boxShadow: c.shadowSoft,
         }}>
-          <h3 style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: c.ink45, margin: 0, marginBottom: 10 }}>
+          <h3 style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: c.ink45, margin: 0, marginBottom: 10 }}>
             Over het KNM-examen
           </h3>
           <p style={{ fontFamily: font.body, fontSize: 15.5, color: c.ink70, lineHeight: 1.6, margin: 0 }}>
@@ -739,7 +739,7 @@ function QuestionCard({
         key={q.id}
         className="fm-fade-up"
         style={{
-          background: c.card, border: `1px solid ${c.line2}`, borderRadius: 20, padding: 20,
+          background: c.card, boxShadow: c.shadowSoft, borderRadius: 20, padding: 20,
         }}
       >
         {q.scenario && (
@@ -794,7 +794,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ textAlign: "center" }}>
       <div style={{ fontFamily: font.body, fontSize: 26, lineHeight: 1 }}>{value}</div>
-      <div style={{ fontSize: 9.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.13em", opacity: 0.65, marginTop: 4 }}>{label}</div>
+      <div style={{ fontSize: 12.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", opacity: 0.65, marginTop: 4 }}>{label}</div>
     </div>
   );
 }
@@ -802,7 +802,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 function InfoCell({ c, icon, label }: { c: ReturnType<typeof getColors>; icon: string; label: string }) {
   return (
     <div style={{
-      background: c.card, border: `1px solid ${c.line2}`, borderRadius: 14, padding: 12,
+      background: c.card, boxShadow: c.shadowSoft, borderRadius: 14, padding: 12,
       display: "flex", alignItems: "center", gap: 8,
     }}>
       <span className="mso" style={{ fontSize: 18, color: c.co }}>{icon}</span>

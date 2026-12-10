@@ -14,7 +14,7 @@ export default async function WritingPage() {
   const writingExamDone = level === "B1"
     ? profile.b1_writing_exam_completed
     : profile.writing_exam_completed;
-  if (writingExamDone) redirect("/dashboard");
+  if (writingExamDone) redirect("/exam");
 
   // Writing tasks are shared reference content (cached); only the user's own
   // progress must hit the DB live.

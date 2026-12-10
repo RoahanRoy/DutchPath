@@ -118,7 +118,7 @@ export function ReadingClient({ lessons }: Props) {
             <p style={{ fontSize: 14, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               {selectedLesson.title}
             </p>
-            <p style={{ fontSize: 10, color: c.onSurfaceVariant, textTransform: "uppercase", letterSpacing: "0.1em", fontWeight: 600 }}>
+            <p style={{ fontSize: 12, color: c.onSurfaceVariant, textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>
               {sourceLabel}
             </p>
           </div>
@@ -185,11 +185,11 @@ export function ReadingClient({ lessons }: Props) {
           {/* Reading progress chip */}
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
             <span className="mso" style={{ fontSize: 16, color: c.secondary }}>auto_stories</span>
-            <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.15em", fontWeight: 700, color: c.onSurfaceVariant }}>
+            <span style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700, color: c.onSurfaceVariant }}>
               {selectedLesson.estimated_minutes ?? "?"} min lezen
             </span>
             <span style={{ width: 4, height: 4, borderRadius: 9999, background: c.outlineVariant }} />
-            <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.15em", fontWeight: 700, color: c.onSurfaceVariant }}>
+            <span style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700, color: c.onSurfaceVariant }}>
               {questions.length === 1 ? "1 vraag" : `${questions.length} vragen`}
             </span>
           </div>
@@ -202,7 +202,7 @@ export function ReadingClient({ lessons }: Props) {
           }}>
             <header style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 20, opacity: 0.5 }}>
               <span className="mso" style={{ fontSize: 16 }}>description</span>
-              <span style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.15em" }}>
+              <span style={{ fontSize: 12, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em" }}>
                 {sourceLabel}
               </span>
             </header>
@@ -501,7 +501,7 @@ export function ReadingClient({ lessons }: Props) {
                     <span style={{
                       fontSize: 9, fontWeight: 700, padding: "2px 8px", borderRadius: 9999,
                       background: `${typeColors[lType] ?? c.primary}15`, color: typeColors[lType] ?? c.primary,
-                      textTransform: "uppercase", letterSpacing: "0.1em",
+                      textTransform: "uppercase", letterSpacing: "0.05em",
                     }}>
                       {typeLabels[lType] ?? "TEXT"}
                     </span>

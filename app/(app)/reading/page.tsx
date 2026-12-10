@@ -10,7 +10,7 @@ export default async function ReadingPage() {
 
   const level = profile.current_level ?? "A2";
   const examDone = level === "B1" ? profile.b1_exam_completed : profile.exam_completed;
-  if (examDone) redirect("/dashboard");
+  if (examDone) redirect("/exam");
 
   const { data: lessons } = await supabase
     .from("lessons")

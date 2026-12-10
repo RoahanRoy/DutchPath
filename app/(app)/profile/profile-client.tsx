@@ -271,7 +271,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
               <div style={{ fontFamily: font.body, fontSize: 23, lineHeight: 1, color: c.ink, marginTop: 8 }}>
                 {stat.value}
               </div>
-              <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.11em", textTransform: "uppercase", color: c.ink45, marginTop: 4 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: c.ink45, marginTop: 4 }}>
                 {stat.label}
               </div>
             </Card>
@@ -308,7 +308,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
 
         {/* ── Level Path Cards ── */}
         <section>
-          <h3 style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.2em", color: c.onSurfaceVariant, marginBottom: 16, marginLeft: 4 }}>
+          <h3 style={{ fontSize: 12, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em", color: c.onSurfaceVariant, marginBottom: 16, marginLeft: 4 }}>
             Inburgering level
           </h3>
           <div style={{ display: "flex", gap: 16, overflowX: "auto", paddingBottom: 16 }} className="no-scrollbar">
@@ -343,7 +343,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
                     <span style={{ fontFamily: font.body, fontSize: 26, lineHeight: 1, color: lvl.available ? c.co : c.ink25 }}>{lvl.code}</span>
                     {lvl.available ? (
                       isActive ? (
-                        <span style={{ fontSize: 10, fontWeight: 800, color: c.primary, textTransform: "uppercase", letterSpacing: "0.1em" }}>Active</span>
+                        <span style={{ fontSize: 12, fontWeight: 800, color: c.primary, textTransform: "uppercase", letterSpacing: "0.05em" }}>Active</span>
                       ) : (
                         <span style={{ fontSize: 12, fontWeight: 700, color: c.primary }}>{pct}%</span>
                       )
@@ -370,7 +370,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
             {/* Reading ring */}
             <div style={{
-              background: c.card, border: `1px solid ${c.line2}`, padding: 16, borderRadius: 18,
+              background: c.card, boxShadow: c.shadowSoft, padding: 16, borderRadius: 18,
               display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
               }}>
               <div style={{ position: "relative", width: 72, height: 72 }}>
@@ -390,7 +390,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
             </div>
             {/* Writing ring */}
             <div style={{
-              background: c.card, border: `1px solid ${c.line2}`, padding: 16, borderRadius: 18,
+              background: c.card, boxShadow: c.shadowSoft, padding: 16, borderRadius: 18,
               display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
               }}>
               <div style={{ position: "relative", width: 72, height: 72 }}>
@@ -410,7 +410,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
             </div>
             {/* Listening ring */}
             <div style={{
-              background: c.card, border: `1px solid ${c.line2}`, padding: 16, borderRadius: 18,
+              background: c.card, boxShadow: c.shadowSoft, padding: 16, borderRadius: 18,
               display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
               }}>
               <div style={{ position: "relative", width: 72, height: 72 }}>
@@ -431,9 +431,9 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
           </div>
 
           {activity.length > 0 && (
-            <div style={{ background: c.card, border: `1px solid ${c.line2}`, padding: 18, borderRadius: 18, display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={{ background: c.card, boxShadow: c.shadowSoft, padding: 18, borderRadius: 18, display: "flex", flexDirection: "column", gap: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-                <h4 style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.15em", margin: 0 }}>XP History</h4>
+                <h4 style={{ fontSize: 12, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em", margin: 0 }}>XP History</h4>
                 <span style={{ fontSize: 12, fontWeight: 700, color: c.onSurfaceVariant }}>Last 30 days</span>
               </div>
               <div style={{ height: 128, width: "100%", display: "flex", alignItems: "flex-end", gap: 3 }}>
@@ -454,7 +454,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
         </section>
 
         {/* ── Settings Card ── */}
-        <section style={{ background: c.card, border: `1px solid ${c.line2}`, padding: 18, borderRadius: 18, display: "flex", flexDirection: "column", gap: 24 }}>
+        <section style={{ background: c.card, boxShadow: c.shadowSoft, padding: 18, borderRadius: 18, display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h3 style={{ fontFamily: font.body, fontWeight: 400, fontSize: 24, letterSpacing: "-0.01em", margin: 0, color: c.ink }}>Learning goals</h3>
             <span className="mso" style={{ color: c.onSurfaceVariant, fontSize: 24 }}>settings</span>
@@ -471,7 +471,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
                 <span style={{ fontSize: 14, fontWeight: 700 }}>Leesexamendatum</span>
               </div>
               {examCompleted ? (
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 800, color: c.gr, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 800, color: c.gr, textTransform: "uppercase", letterSpacing: "0.05em" }}>
                   <span className="mso mso-fill" style={{ fontSize: 16 }}>check_circle</span>
                   Completed
                 </span>
@@ -530,7 +530,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
                 <span style={{ fontSize: 14, fontWeight: 700 }}>Schrijfexamendatum</span>
               </div>
               {writingExamCompleted ? (
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 800, color: c.gr, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 800, color: c.gr, textTransform: "uppercase", letterSpacing: "0.05em" }}>
                   <span className="mso mso-fill" style={{ fontSize: 16 }}>check_circle</span>
                   Completed
                 </span>
@@ -590,7 +590,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
                 <span style={{ fontSize: 14, fontWeight: 700 }}>KNM-examendatum</span>
               </div>
               {knmExamCompleted ? (
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 800, color: c.gr, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 800, color: c.gr, textTransform: "uppercase", letterSpacing: "0.05em" }}>
                   <span className="mso mso-fill" style={{ fontSize: 16 }}>check_circle</span>
                   Completed
                 </span>
@@ -650,7 +650,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
                 <span style={{ fontSize: 14, fontWeight: 700 }}>Luisterexamendatum</span>
               </div>
               {listeningExamCompleted ? (
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 800, color: c.gr, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 800, color: c.gr, textTransform: "uppercase", letterSpacing: "0.05em" }}>
                   <span className="mso mso-fill" style={{ fontSize: 16 }}>check_circle</span>
                   Completed
                 </span>
@@ -700,7 +700,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
 
           {/* Daily Goal */}
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <label style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.15em", color: c.onSurfaceVariant }}>
+            <label style={{ fontSize: 12, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em", color: c.onSurfaceVariant }}>
               Daily goal
             </label>
             <div style={{ display: "flex", gap: 8 }}>
@@ -784,7 +784,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
             outline for anything not. */}
         <section>
           <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 12 }}>
-            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: c.ink45 }}>
+            <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: c.ink45 }}>
               Paspoort
             </span>
             <span style={{ flex: 1, height: 1, background: c.line }} />

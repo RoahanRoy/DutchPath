@@ -7,7 +7,7 @@ import { SettleDisclaimer } from "@/components/settle-disclaimer";
 import { StepList, DependsHint } from "@/components/settle/step-list";
 import { blockedBy, openRuleKeys, toggleStep } from "@/lib/settle/checklist";
 import { useTheme, getColors, font } from "@/lib/use-theme";
-import { Screen, Kicker, Display, Card, Chip, ProgressBar, screenTopPad } from "@/components/ui/screen";
+import { Screen, Kicker, Display, Card, Chip, ProgressBar, BackLink, screenTopPad } from "@/components/ui/screen";
 import { getAmsterdamDate } from "@/lib/utils";
 import type {
   Database,
@@ -236,6 +236,7 @@ export function SettleClient({ entries }: { entries: SettleEntry[] }) {
   return (
     <Screen>
       <div style={{ padding: `${screenTopPad} 20px 16px` }} className="fm-fade-up">
+        <BackLink c={c} href="/exam" />
         <Kicker c={c}>Settle · arrival stack</Kicker>
         <Display c={c} style={{ fontSize: 32, margin: "8px 0 14px" }}>
           Everything the<br />Netherlands <em>asks of you</em>
@@ -331,7 +332,7 @@ export function SettleClient({ entries }: { entries: SettleEntry[] }) {
           return (
             <section key={group}>
               <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 12 }}>
-                <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: accent }}>
+                <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: accent }}>
                   {meta.title}
                 </span>
                 <span style={{ flex: 1, height: 1, background: c.line }} />

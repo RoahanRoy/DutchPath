@@ -290,14 +290,14 @@ export function ExamRunner({ exam, sections, userId }: Props) {
             <h1 style={{ fontFamily: font.body, fontSize: 34, fontWeight: 400, lineHeight: 1.1, margin: "8px 0 0", letterSpacing: "-0.01em" }}>
               {reviewResult.score}%
             </h1>
-            <p style={{ fontSize: 13, fontWeight: 700, margin: 0, opacity: 0.9, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+            <p style={{ fontSize: 13, fontWeight: 700, margin: 0, opacity: 0.9, textTransform: "uppercase", letterSpacing: "0.05em" }}>
               {reviewResult.correctCount} van {reviewResult.total} goed
             </p>
             <div style={{
               display: "inline-block", marginTop: 16,
               padding: "6px 14px", borderRadius: 9999,
               background: "rgba(255,255,255,0.2)", fontSize: 12, fontWeight: 700,
-              textTransform: "uppercase", letterSpacing: "0.1em",
+              textTransform: "uppercase", letterSpacing: "0.05em",
             }}>
               {reviewResult.passed ? "Geslaagd" : "Niet geslaagd"}  · +{reviewResult.xpAwarded} XP
             </div>
@@ -406,7 +406,7 @@ export function ExamRunner({ exam, sections, userId }: Props) {
       <main style={{ padding: "24px 24px 128px", maxWidth: 448, margin: "0 auto" }}>
         {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: c.primary }}>
+          <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: c.primary }}>
             Mock {exam.position} · Fragment {phase.idx + 1}/{sections.length}
           </span>
           <span style={{ fontSize: 11, fontWeight: 700, color: c.onSurfaceVariant }}>{progressPct}%</span>
@@ -497,7 +497,7 @@ export function ExamRunner({ exam, sections, userId }: Props) {
                 </span>
               </button>
               <div style={{ flex: 1, marginLeft: 16 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: c.onSurfaceVariant, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: c.onSurfaceVariant, textTransform: "uppercase", letterSpacing: "0.05em" }}>
                   {played ? "Beluisterd" : isPlaying ? "Aan het afspelen" : "Klik om af te spelen"}
                 </div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: c.onSurface }}>
@@ -520,7 +520,7 @@ export function ExamRunner({ exam, sections, userId }: Props) {
               const selected = answers[`${currentSection.id}:${q.id}`];
               return (
                 <div key={q.id} style={{ background: c.card, padding: 16, borderRadius: 16 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: c.primary, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: c.primary, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 6 }}>
                     Vraag {qIdx + 1}
                   </div>
                   <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 12, color: c.onSurface }}>

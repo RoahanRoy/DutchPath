@@ -235,7 +235,7 @@ export function VocabularyClient({ cards, userId }: Props) {
                 transition: "background 0.3s, border-color 0.3s",
               }}
             >
-              <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: face.kicker, marginBottom: 14 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: face.kicker, marginBottom: 14 }}>
                 {card.category} · {uv?.status ?? "nieuw"}
               </div>
               <div style={{ fontFamily: font.body, fontSize: 38, lineHeight: 1.1, color: face.fg }}>
@@ -350,7 +350,7 @@ export function VocabularyClient({ cards, userId }: Props) {
             <Card key={ring.value} c={c} style={{ padding: 14, borderRadius: 16 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                 <span className="mso" style={{ fontSize: 16, color: c.or }}>{ring.icon}</span>
-                <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: "0.11em", textTransform: "uppercase", color: c.ink45 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: c.ink45 }}>
                   {ring.label}
                 </span>
               </div>

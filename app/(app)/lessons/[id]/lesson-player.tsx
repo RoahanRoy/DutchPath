@@ -239,7 +239,7 @@ export function LessonPlayer({ lesson, progress, userId, nextLessonId }: Props) 
             {content.passage?.source_label} · {lesson.estimated_minutes} min
           </Kicker>
 
-          <div style={{ background: c.card, border: `1px solid ${c.line2}`, borderLeft: `3px solid ${c.co}`, borderRadius: 16, padding: 18, marginBottom: 20 }}>
+          <div style={{ background: c.card, boxShadow: c.shadowSoft, borderLeft: `3px solid ${c.co}`, borderRadius: 16, padding: 18, marginBottom: 20 }}>
             <pre style={{ fontFamily: font.body, whiteSpace: "pre-wrap", fontSize: 18, lineHeight: 1.62, color: c.ink, margin: 0 }}>
               {content.passage?.text}
             </pre>
@@ -325,7 +325,7 @@ export function LessonPlayer({ lesson, progress, userId, nextLessonId }: Props) 
           <div
             style={{
               background: c.card,
-              border: `1px solid ${c.line2}`,
+              boxShadow: c.shadowSoft,
               borderLeft: `3px solid ${c.co}`,
               borderRadius: 16,
               padding: 18,
@@ -523,7 +523,7 @@ function QuestionRenderer({
           Vul de ontbrekende woorden in
         </div>
 
-        <div style={{ background: c.card, border: `1px solid ${c.line2}`, borderLeft: `3px solid ${c.co}`, borderRadius: 16, padding: 18, marginBottom: 18, fontFamily: font.body, fontSize: 18, lineHeight: 1.7, color: c.ink }}>
+        <div style={{ background: c.card, boxShadow: c.shadowSoft, borderLeft: `3px solid ${c.co}`, borderRadius: 16, padding: 18, marginBottom: 18, fontFamily: font.body, fontSize: 18, lineHeight: 1.7, color: c.ink }}>
           {parts.map((part: string, i: number) => (
             <span key={i}>
               {part}

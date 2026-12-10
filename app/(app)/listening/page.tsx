@@ -14,7 +14,7 @@ export default async function ListeningPage() {
   const listeningExamDone = level === "B1"
     ? profile.b1_listening_exam_completed
     : profile.listening_exam_completed;
-  if (listeningExamDone) redirect("/dashboard");
+  if (listeningExamDone) redirect("/exam");
 
   // Listening tasks are shared reference content (cached); only the user's own
   // progress must hit the DB live.

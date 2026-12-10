@@ -450,7 +450,7 @@ export function WritingEditor({ task, progress, draft, phrases, userId, nextTask
           {/* Side-by-side comparison */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }}>
             <div>
-              <p style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.1em", color: c.onSurfaceVariant, marginBottom: 8 }}>Jouw antwoord</p>
+              <p style={{ fontSize: 12, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em", color: c.onSurfaceVariant, marginBottom: 8 }}>Jouw antwoord</p>
               <div style={{ background: c.card2, borderRadius: 16, padding: 16, borderLeft: `4px solid ${c.secondary}`, minHeight: 120 }}>
                 <pre style={{ fontFamily: font.body, fontSize: 12, lineHeight: 1.7, color: c.ink, margin: 0, whiteSpace: "pre-wrap" }}>
                   {submissionDisplay || "—"}
@@ -458,7 +458,7 @@ export function WritingEditor({ task, progress, draft, phrases, userId, nextTask
               </div>
             </div>
             <div>
-              <p style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.1em", color: c.onSurfaceVariant, marginBottom: 8 }}>Voorbeeldantwoord</p>
+              <p style={{ fontSize: 12, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em", color: c.onSurfaceVariant, marginBottom: 8 }}>Voorbeeldantwoord</p>
               <div style={{ background: c.card2, borderRadius: 16, padding: 16, borderLeft: `4px solid ${c.primary}`, minHeight: 120 }}>
                 <pre style={{ fontFamily: font.body, fontSize: 12, lineHeight: 1.7, color: c.ink, margin: 0, whiteSpace: "pre-wrap" }}>
                   {task.model_answer_nl}
@@ -646,7 +646,7 @@ export function WritingEditor({ task, progress, draft, phrases, userId, nextTask
         {/* Useful phrases */}
         {task.useful_phrases && (task.useful_phrases as any[]).length > 0 && (
           <div style={{ marginTop: 24 }}>
-            <p style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: c.onSurfaceVariant, marginBottom: 8 }}>
+            <p style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: c.onSurfaceVariant, marginBottom: 8 }}>
               Nuttige zinnen voor deze opdracht
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>

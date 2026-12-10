@@ -7,8 +7,8 @@ export default async function KnmPage() {
   if (!profile) redirect("/login");
 
   // KNM is an A2 inburgering module; not part of Programma I (B1).
-  if (profile.current_level === "B1") redirect("/dashboard");
-  if (profile.knm_exam_completed) redirect("/dashboard");
+  if (profile.current_level === "B1") redirect("/exam");
+  if (profile.knm_exam_completed) redirect("/exam");
 
   return <KnmClient />;
 }

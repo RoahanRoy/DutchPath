@@ -325,14 +325,14 @@ export function ExamRunner({ exam, sections, userId }: Props) {
               const score = scores[s.id] ?? emptyScore();
               return (
                 <div key={s.id} style={{ background: c.card, padding: 18, borderRadius: 20, boxShadow: "0px 4px 16px rgba(26,28,27,0.04)" }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: c.secondary, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 4 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: c.secondary, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>
                     Opdracht {idx + 1} · {TYPE_LABELS[s.task_type] ?? s.task_type}
                   </div>
                   <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, marginBottom: 12 }}>{s.title}</h3>
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
                     <div>
-                      <p style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.1em", color: c.onSurfaceVariant, marginBottom: 6 }}>Jouw werk</p>
+                      <p style={{ fontSize: 12, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em", color: c.onSurfaceVariant, marginBottom: 6 }}>Jouw werk</p>
                       <div style={{ background: c.card2, borderRadius: 12, padding: 12, borderLeft: `4px solid ${c.secondary}`, minHeight: 100 }}>
                         <pre style={{ fontFamily: font.body, fontSize: 11, lineHeight: 1.6, color: c.ink, margin: 0, whiteSpace: "pre-wrap" }}>
                           {userText || "—"}
@@ -340,7 +340,7 @@ export function ExamRunner({ exam, sections, userId }: Props) {
                       </div>
                     </div>
                     <div>
-                      <p style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.1em", color: c.onSurfaceVariant, marginBottom: 6 }}>Voorbeeld</p>
+                      <p style={{ fontSize: 12, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em", color: c.onSurfaceVariant, marginBottom: 6 }}>Voorbeeld</p>
                       <div style={{ background: c.card2, borderRadius: 12, padding: 12, borderLeft: `4px solid ${c.primary}`, minHeight: 100 }}>
                         <pre style={{ fontFamily: font.body, fontSize: 11, lineHeight: 1.6, color: c.ink, margin: 0, whiteSpace: "pre-wrap" }}>
                           {s.model_answer_nl}
@@ -424,14 +424,14 @@ export function ExamRunner({ exam, sections, userId }: Props) {
             <h1 style={{ fontFamily: font.body, fontSize: 34, fontWeight: 400, lineHeight: 1.1, margin: "8px 0 0", letterSpacing: "-0.01em" }}>
               {reviewResult.score}%
             </h1>
-            <p style={{ fontSize: 13, fontWeight: 700, margin: 0, opacity: 0.9, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+            <p style={{ fontSize: 13, fontWeight: 700, margin: 0, opacity: 0.9, textTransform: "uppercase", letterSpacing: "0.05em" }}>
               {reviewResult.totalPoints} van {reviewResult.maxPoints} punten
             </p>
             <div style={{
               display: "inline-block", marginTop: 16,
               padding: "6px 14px", borderRadius: 9999,
               background: "rgba(255,255,255,0.2)", fontSize: 12, fontWeight: 700,
-              textTransform: "uppercase", letterSpacing: "0.1em",
+              textTransform: "uppercase", letterSpacing: "0.05em",
             }}>
               {reviewResult.passed ? "Geslaagd" : "Niet geslaagd"} · +{reviewResult.xpAwarded} XP
             </div>
@@ -547,7 +547,7 @@ export function ExamRunner({ exam, sections, userId }: Props) {
           }}>
             <span className="mso" style={{ fontSize: 18, color: c.secondary }}>{TYPE_ICONS[s.task_type] ?? "edit"}</span>
           </div>
-          <span style={{ fontSize: 11, fontWeight: 700, color: c.secondary, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+          <span style={{ fontSize: 11, fontWeight: 700, color: c.secondary, textTransform: "uppercase", letterSpacing: "0.05em" }}>
             {TYPE_LABELS[s.task_type] ?? s.task_type}
           </span>
         </div>
@@ -555,7 +555,7 @@ export function ExamRunner({ exam, sections, userId }: Props) {
 
         <div style={{ background: c.card2, borderRadius: 16, padding: 16, borderLeft: `4px solid ${c.primaryContainer}`, marginBottom: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
-            <span style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.1em", color: c.ink45 }}>Situatie</span>
+            <span style={{ fontSize: 12, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em", color: c.ink45 }}>Situatie</span>
             {s.scenario_en && (
               <button
                 onClick={() => setShowEnglish((v) => !v)}
@@ -650,7 +650,7 @@ export function ExamRunner({ exam, sections, userId }: Props) {
 
         {useful && useful.length > 0 && !isForm && (
           <div style={{ marginTop: 20 }}>
-            <p style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: c.onSurfaceVariant, marginBottom: 8 }}>
+            <p style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: c.onSurfaceVariant, marginBottom: 8 }}>
               Nuttige zinnen
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>

@@ -29,7 +29,7 @@ export function StepList({
     <div style={{ marginTop: 14 }}>
       <div
         style={{
-          fontSize: 10, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase",
+          fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase",
           color: c.ink45, marginBottom: 8,
         }}
       >

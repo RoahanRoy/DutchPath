@@ -50,8 +50,61 @@ export function Screen({
   );
 }
 
+/** Where a back link goes, said the way iOS labels its back buttons. */
+const BACK_LABELS: Record<string, string> = {
+  "/exam": "Exam prep",
+  "/learn": "Learn",
+  "/dashboard": "Today",
+  "/practice": "Practice",
+  "/profile": "You",
+  "/settle": "Settle",
+  "/writing": "Writing",
+  "/listening": "Listening",
+  "/speaking": "Speaking",
+  "/lessons": "Lessons",
+  "/vocabulary": "Words",
+};
+
+export function backLabel(href: string): string {
+  return BACK_LABELS[href] ?? (href.startsWith("/learn/") ? "Course" : "Back");
+}
+
+function Chevron({ color }: { color: string }) {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      <path d="M15 5l-7 7 7 7" />
+    </svg>
+  );
+}
+
+function CloseGlyph({ color }: { color: string }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" aria-hidden>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
 /**
- * The sticky glass bar at the top of every stacked screen.
+ * An iOS-style back link ("‹ Exam prep") for screens that open with a large
+ * title rather than a header bar.
+ */
+export function BackLink({ c, href, label }: { c: Palette; href: string; label?: string }) {
+  return (
+    <Link
+      href={href}
+      style={{ display: "inline-flex", alignItems: "center", gap: 2, height: 44, marginLeft: -8, color: c.co, textDecoration: "none", fontFamily: font.headline, fontSize: 17 }}
+    >
+      <Chevron color={c.co} />
+      {label ?? backLabel(href)}
+    </Link>
+  );
+}
+
+/**
+ * The sticky glass navigation bar at the top of every stacked screen, after
+ * iOS: a labelled back chevron (or a round close button) on the left, the
+ * title centred, an optional control on the right.
  *
  * `top` is driven by `--app-top`, which is 0 on mobile (where the app chrome is
  * the screen's own header) and the TopNav's height from `md` up, so the two
@@ -65,6 +118,7 @@ export function GlassHeader({
   trailing,
   center,
   closeIcon = false,
+  backText,
 }: {
   c: Palette;
   /** href for the back affordance; omit both `back` and `onBack` to drop it */
@@ -75,15 +129,16 @@ export function GlassHeader({
   /** replaces the title entirely — used for the lesson player's segment bar */
   center?: ReactNode;
   closeIcon?: boolean;
+  /** the back button's label; defaults to the destination's name */
+  backText?: string;
 }) {
-  const icon = closeIcon ? "close" : "arrow_back";
-  const btnStyle: CSSProperties = {
+  const closeStyle: CSSProperties = {
     width: 36,
     height: 36,
     flex: "none",
     borderRadius: 9999,
-    border: closeIcon ? "none" : `1px solid ${c.line}`,
-    background: closeIcon ? c.sunk : c.card,
+    border: "none",
+    background: c.fill,
     cursor: "pointer",
     display: "flex",
     alignItems: "center",
@@ -91,6 +146,38 @@ export function GlassHeader({
     padding: 0,
     textDecoration: "none",
   };
+  const textBack: CSSProperties = {
+    display: "flex",
+    alignItems: "center",
+    gap: 0,
+    marginLeft: -8,
+    height: 36,
+    maxWidth: 120,
+    border: "none",
+    background: "none",
+    padding: 0,
+    cursor: "pointer",
+    color: c.co,
+    fontFamily: font.headline,
+    fontSize: 17,
+    textDecoration: "none",
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+  };
+  const label = backText ?? (back ? backLabel(back) : "Back");
+  const leading = back ? (
+    closeIcon ? (
+      <Link href={back} aria-label="Close" style={closeStyle}><CloseGlyph color={c.ink45} /></Link>
+    ) : (
+      <Link href={back} style={textBack}><Chevron color={c.co} /><span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span></Link>
+    )
+  ) : onBack ? (
+    closeIcon ? (
+      <button type="button" onClick={onBack} aria-label="Close" style={closeStyle}><CloseGlyph color={c.ink45} /></button>
+    ) : (
+      <button type="button" onClick={onBack} style={textBack}><Chevron color={c.co} /><span>{label}</span></button>
+    )
+  ) : null;
 
   return (
     <div
@@ -99,45 +186,43 @@ export function GlassHeader({
         position: "sticky",
         top: "var(--app-top, 0px)",
         zIndex: 20,
-        borderBottom: `1px solid ${c.line2}`,
-        padding: "calc(var(--app-safe-top, 0px) + 12px) 20px 12px",
+        borderBottom: `0.5px solid ${c.line}`,
+        padding: "calc(var(--app-safe-top, 0px) + 8px) 16px 8px",
+        minHeight: 44,
         display: "flex",
         alignItems: "center",
-        gap: 12,
+        gap: 10,
       }}
     >
-      {back ? (
-        <Link href={back} aria-label="Back" style={btnStyle}>
-          <span className="mso" style={{ fontSize: 18, color: c.ink70 }}>
-            {icon}
-          </span>
-        </Link>
-      ) : onBack ? (
-        <button type="button" onClick={onBack} aria-label="Back" style={btnStyle}>
-          <span className="mso" style={{ fontSize: 18, color: c.ink70 }}>
-            {icon}
-          </span>
-        </button>
-      ) : null}
-
-      {center ?? (
-        <div
-          style={{
-            flex: 1,
-            minWidth: 0,
-            fontFamily: font.headline,
-            fontSize: 15,
-            fontWeight: 600,
-            color: c.ink,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {title}
-        </div>
+      {center ? (
+        <>
+          {leading}
+          {center}
+          {trailing}
+        </>
+      ) : (
+        <>
+          <div style={{ flex: "1 1 0", minWidth: 0, display: "flex", alignItems: "center" }}>{leading}</div>
+          <div
+            style={{
+              flex: "0 1 auto",
+              maxWidth: "56%",
+              minWidth: 0,
+              fontFamily: font.headline,
+              fontSize: 17,
+              fontWeight: 600,
+              color: c.ink,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              textAlign: "center",
+            }}
+          >
+            {title}
+          </div>
+          <div style={{ flex: "1 1 0", minWidth: 0, display: "flex", justifyContent: "flex-end", alignItems: "center" }}>{trailing}</div>
+        </>
       )}
-      {trailing}
     </div>
   );
 }
