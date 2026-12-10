@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useTheme, getColors, font } from "@/lib/use-theme";
 import { Kicker, Display, primaryButton } from "@/components/ui/screen";
+import { Icon } from "@/components/ui/icon";
 import { readNextParam } from "@/lib/next-redirect";
 
 export default function SignupPage() {
@@ -68,7 +69,7 @@ export default function SignupPage() {
           }}>
             <span className="mso mso-fill" style={{ fontSize: 24, color: "#fff" }}>mark_email_read</span>
           </div>
-          <Kicker c={c} style={{ letterSpacing: "0.2em" }}>Bijna klaar</Kicker>
+          <Kicker c={c}>Almost there</Kicker>
           <Display c={c} style={{ fontSize: 36, margin: "10px 0 8px" }}>Check your inbox</Display>
           <p style={{ fontSize: 14, lineHeight: 1.6, color: c.ink70, margin: 0 }}>
             We sent a confirmation link to{" "}
@@ -95,23 +96,16 @@ export default function SignupPage() {
       padding: "calc(env(safe-area-inset-top, 0px) + 32px) 28px 32px",
     }}>
       <div className="dp-rise" style={{ width: "100%", maxWidth: 420, margin: "0 auto" }}>
-        <div
-          style={{
-            width: 48, height: 48, borderRadius: 15, background: c.co,
-            display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 22,
-            boxShadow: "0 10px 30px rgba(43,74,226,.28)",
-          }}
-        >
-          <span className="mso mso-fill" style={{ fontSize: 24, color: "#fff" }}>route</span>
-        </div>
+        <Link href="/" aria-label="Parley home" style={{ display: "inline-flex", alignItems: "center", gap: 10, marginBottom: 26, textDecoration: "none", color: c.ink }}>
+          <span style={{ width: 44, height: 44, borderRadius: 14, background: c.coFill, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "inset 0 -4px 0 rgba(0,0,0,.2)" }}>
+            <Icon name="route" size={24} color="#fff" strokeWidth={2.4} />
+          </span>
+          <span style={{ fontFamily: font.body, fontWeight: 900, fontSize: 22 }}>Parley</span>
+        </Link>
 
-        <Kicker c={c} style={{ letterSpacing: "0.2em" }}>Parley</Kicker>
-        <Display c={c} style={{ fontSize: 36, margin: "10px 0 8px" }}>
-          Everything the Netherlands asks of you. <em style={{ color: c.co }}>In order.</em>
-        </Display>
-        <p style={{ fontSize: 14, lineHeight: 1.6, color: c.ink70, margin: "0 0 26px" }}>
-          Register, insure, bank, learn, pass. Progress, deadlines and documents follow you
-          across devices.
+        <Display c={c} style={{ fontSize: 34, margin: "0 0 8px" }}>Start speaking in five minutes</Display>
+        <p style={{ fontSize: 16, lineHeight: 1.5, color: c.ink45, margin: "0 0 26px" }}>
+          Korean, Dutch and Spanish from zero, plus Inburgering exam prep. Free, and your progress follows you across devices.
         </p>
 
         {/* Google OAuth */}
@@ -120,9 +114,9 @@ export default function SignupPage() {
           disabled={googleLoading}
           style={{
             width: "100%", display: "flex", alignItems: "center", justifyContent: "center",
-            gap: 10, padding: "15px 16px", borderRadius: 14,
-            border: `1px solid ${c.line}`, background: c.card,
-            cursor: "pointer", fontSize: 14.5, fontWeight: 600,
+            gap: 10, padding: "14px 16px 16px", borderRadius: 18,
+            border: `2px solid ${c.line}`, background: c.card, boxShadow: `inset 0 -4px 0 ${c.line}`,
+            cursor: "pointer", fontSize: 16, fontWeight: 700,
             fontFamily: font.headline, color: c.ink,
             opacity: googleLoading ? 0.6 : 1, transition: "all 0.2s",
           }}
@@ -144,14 +138,14 @@ export default function SignupPage() {
         {/* Divider */}
         <div style={{ display: "flex", alignItems: "center", gap: 16, margin: "24px 0" }}>
           <div style={{ flex: 1, height: 1, background: c.line }} />
-          <span style={{ fontSize: 10.5, fontWeight: 700, color: c.ink45, textTransform: "uppercase", letterSpacing: "0.16em" }}>or email</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: c.ink45 }}>or with email</span>
           <div style={{ flex: 1, height: 1, background: c.line }} />
         </div>
 
         {/* Email/password form */}
         <form onSubmit={handleSignup} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div>
-            <label htmlFor="email" style={{ display: "block", fontSize: 11, fontWeight: 700, marginBottom: 8, color: c.ink45, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+            <label htmlFor="email" style={{ display: "block", fontSize: 14, fontWeight: 600, marginBottom: 8, color: c.ink70 }}>
               Email address
             </label>
             <div style={{ position: "relative" }}>
@@ -162,8 +156,8 @@ export default function SignupPage() {
                 required autoComplete="email"
                 placeholder="you@example.com"
                 style={{
-                  width: "100%", boxSizing: "border-box", padding: "15px 16px 15px 44px", borderRadius: 14,
-                  border: `1.5px solid ${c.line}`, background: c.card,
+                  width: "100%", boxSizing: "border-box", padding: "15px 16px 15px 44px", borderRadius: 16,
+                  border: `2px solid ${c.line}`, background: c.card,
                   fontSize: 15, fontFamily: font.headline, color: c.ink,
                   outline: "none", transition: "border-color 0.2s",
                 }}
@@ -172,7 +166,7 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label htmlFor="password" style={{ display: "block", fontSize: 11, fontWeight: 700, marginBottom: 8, color: c.ink45, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+            <label htmlFor="password" style={{ display: "block", fontSize: 14, fontWeight: 600, marginBottom: 8, color: c.ink70 }}>
               Password
             </label>
             <div style={{ position: "relative" }}>
@@ -183,8 +177,8 @@ export default function SignupPage() {
                 required autoComplete="new-password"
                 placeholder="min. 8 characters"
                 style={{
-                  width: "100%", boxSizing: "border-box", padding: "15px 48px 15px 44px", borderRadius: 14,
-                  border: `1.5px solid ${c.line}`, background: c.card,
+                  width: "100%", boxSizing: "border-box", padding: "15px 48px 15px 44px", borderRadius: 16,
+                  border: `2px solid ${c.line}`, background: c.card,
                   fontSize: 15, fontFamily: font.headline, color: c.ink,
                   outline: "none", transition: "border-color 0.2s",
                 }}

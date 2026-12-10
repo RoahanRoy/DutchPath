@@ -27,20 +27,21 @@ export function MarketingFooter() {
         <div style={{ flex: "1 1 260px", minWidth: 0 }}>
           <div style={{
             display: "inline-flex", alignItems: "center", gap: 8,
-            fontFamily: font.body, fontSize: 22, fontWeight: 400, color: "var(--ink)", letterSpacing: "-0.01em",
+            fontFamily: font.body, fontSize: 22, fontWeight: 900, color: "var(--ink)", letterSpacing: "-0.01em",
           }}>
-            
             Parley
           </div>
           <p style={{
             margin: "10px 0 0", maxWidth: 420,
-            fontFamily: font.body, fontSize: 13, lineHeight: 1.65,
+            fontFamily: font.headline, fontSize: 13, lineHeight: 1.6,
             color: "var(--on-surface-variant)",
           }}>
-            Parley organises publicly documented Dutch admin deadlines and exam
-            preparation. It is not legal, tax or immigration advice, and it is not
-            affiliated with the Belastingdienst, the IND or any Dutch government
-            body. Always confirm against the official source before you act.
+            Parley teaches Korean, Dutch and Spanish for everyday life, with prep
+            for the Dutch Inburgering exam. Its settle-in tools organise publicly
+            documented Dutch admin deadlines; they are not legal, tax or
+            immigration advice, and Parley is not affiliated with the
+            Belastingdienst, the IND or any Dutch government body. Always confirm
+            against the official source before you act.
           </p>
         </div>
 

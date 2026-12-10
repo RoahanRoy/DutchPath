@@ -66,6 +66,7 @@
   --card2: #EFEFF4;
   --sunk: #E5E5EA;
   --co: #1F5EFF;
+  --co-fill: #1F5EFF;
   --co-soft: #E4ECFF;
   --co-ink: #1340C2;
   --or: #E8590C;
@@ -130,6 +131,7 @@
   --card2: #2C2C2E;
   --sunk: #3A3A3C;
   --co: #7FA2FF;
+  --co-fill: #3A6CF5;
   --co-soft: rgba(77, 130, 255, 0.2);
   --co-ink: #C2D3FF;
   --or: #FF9F4D;

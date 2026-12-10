@@ -19,6 +19,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: [
+          "/$",
           "/settle-in-nl",
           "/30-percent-ruling-check",
           "/30-percent-ruling-calculator",
@@ -42,6 +43,10 @@ export default function robots(): MetadataRoute.Robots {
           "/listening",
           "/speaking",
           "/spanish",
+          "/learn",
+          "/practice",
+          "/exam",
+          "/paths",
           "/vocabulary",
           "/reading",
           "/knm",
