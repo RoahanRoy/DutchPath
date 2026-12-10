@@ -183,7 +183,7 @@ export function CourseLessonPlayer({ lang, lesson, pool, progress, userId, nextK
           <span style={{ fontSize: 13, fontWeight: 700, color: t.ink, background: t.soft, padding: "6px 12px", borderRadius: 9999 }}>+{lesson.xp_reward} XP</span>
         </div>
 
-        <div style={{ padding: "18px 20px calc(var(--app-safe-bottom, 0px) + 24px)", display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
+        <div style={{ padding: "18px 20px 0", display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
           <div>
             <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: t.ink }}>{unitTitle}</div>
             <h1 lang={def.htmlLang} style={{ margin: "6px 0 0", fontFamily: def.font, fontWeight: 800, fontSize: 32, lineHeight: 1.15, color: c.ink }}>{lesson.title}</h1>
@@ -217,9 +217,12 @@ export function CourseLessonPlayer({ lang, lesson, pool, progress, userId, nextK
           )}
 
           <div style={{ flex: 1 }} />
-          <button type="button" onClick={begin} className="tap-shrink" style={{ ...primaryButton(c), background: t.fill }}>
-            {progress?.status === "completed" ? "Practise again" : "Start lesson"}
-          </button>
+          {/* Pinned to the bottom so it stays in the thumb zone on long intros. */}
+          <div style={{ position: "sticky", bottom: 0, margin: "0 -20px", padding: "12px 20px calc(var(--app-safe-bottom, 0px) + 12px)", background: c.background }}>
+            <button type="button" onClick={begin} className="tap-shrink" style={{ ...primaryButton(c), background: t.fill }}>
+              {progress?.status === "completed" ? "Practise again" : "Start lesson"}
+            </button>
+          </div>
         </div>
       </Screen>
     );

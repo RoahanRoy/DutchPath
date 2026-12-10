@@ -132,17 +132,18 @@ export function ExamClient({
               key={tr.key}
               href={tr.href}
               className="tap-shrink"
-              style={{ minHeight: 88, padding: 12, borderRadius: 20, background: c.card, boxShadow: c.shadowSoft, color: c.ink, textDecoration: "none", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 6 }}
+              style={{ minHeight: 100, padding: 12, borderRadius: 20, background: c.card, boxShadow: c.shadowSoft, color: c.ink, textDecoration: "none", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 6 }}
             >
-              <span lang="nl" style={{ fontFamily: font.body, fontWeight: 800, fontSize: 15, lineHeight: "18px" }}>{tr.nl}</span>
-              <span style={{ fontSize: 12, lineHeight: "15px", color: c.ink45 }}>{tr.en} · {tr.meta}</span>
-              {tr.measured ? (
+              <span>
+                <span lang="nl" style={{ display: "block", fontFamily: font.body, fontWeight: 800, fontSize: 15, lineHeight: "19px" }}>{tr.nl}</span>
+                <span style={{ display: "block", fontSize: 12, lineHeight: "16px", color: c.ink45, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tr.en}</span>
+              </span>
+              <span>
+                <span style={{ display: "block", fontSize: 11.5, fontWeight: 600, lineHeight: "15px", color: tr.measured ? c.ink45 : t.ink, marginBottom: 5 }}>{tr.measured ? tr.meta : "Practice · mocks"}</span>
                 <span style={{ display: "block", height: 5, borderRadius: 3, background: c.fill }}>
-                  <span style={{ display: "block", width: `${Math.max(3, tr.pct)}%`, height: 5, borderRadius: 3, background: tr.pct < 45 ? c.or : t.fill }} />
+                  {tr.measured && <span style={{ display: "block", width: `${Math.max(3, tr.pct)}%`, height: 5, borderRadius: 3, background: tr.pct < 45 ? c.or : t.fill }} />}
                 </span>
-              ) : (
-                <span style={{ fontSize: 11, fontWeight: 700, color: t.ink }}>Practice + 2 mocks</span>
-              )}
+              </span>
             </Link>
           ))}
         </div>
