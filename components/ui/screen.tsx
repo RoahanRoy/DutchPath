@@ -164,7 +164,9 @@ export function GlassHeader({
     whiteSpace: "nowrap",
     overflow: "hidden",
   };
-  const label = backText ?? (back ? backLabel(back) : "Back");
+  // Like iOS: when a title shares the bar, a long back label shortens to "Back".
+  const full = backText ?? (back ? backLabel(back) : "Back");
+  const label = title && full.length > 7 ? "Back" : full;
   const leading = back ? (
     closeIcon ? (
       <Link href={back} aria-label="Close" style={closeStyle}><CloseGlyph color={c.ink45} /></Link>

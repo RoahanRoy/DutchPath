@@ -216,9 +216,12 @@ export function CourseLessonPlayer({ lang, lesson, pool, progress, userId, nextK
             </div>
           )}
 
-          <div style={{ flex: 1 }} />
-          {/* Pinned to the bottom so it stays in the thumb zone on long intros. */}
-          <div style={{ position: "sticky", bottom: 0, margin: "0 -20px", padding: "12px 20px calc(var(--app-safe-bottom, 0px) + 12px)", background: c.background }}>
+          {/* Room for the pinned button below. */}
+          <div style={{ height: "calc(var(--app-safe-bottom, 0px) + 96px)", flex: "none" }} />
+        </div>
+        {/* Pinned to the bottom so it stays in the thumb zone on long intros. */}
+        <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 30, background: c.background, borderTop: `0.5px solid ${c.line}` }}>
+          <div style={{ maxWidth: 460, margin: "0 auto", padding: "12px 20px calc(var(--app-safe-bottom, 0px) + 12px)" }}>
             <button type="button" onClick={begin} className="tap-shrink" style={{ ...primaryButton(c), background: t.fill }}>
               {progress?.status === "completed" ? "Practise again" : "Start lesson"}
             </button>
