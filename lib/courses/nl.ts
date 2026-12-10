@@ -232,6 +232,206 @@ const drafts: UnitDraft[] = [
       },
     ],
   },
+  /* ───────────────────────── Unit 4 ───────────────────────── */
+  {
+    title: "Thuis",
+    title_en: "At home",
+    icon: "home",
+    goal: "Your day, your home and the weather",
+    lessons: [
+      {
+        title: "Ik sta op",
+        title_en: "Daily routine",
+        tip: "Some verbs split in two: **opstaan** becomes *Ik sta om zeven uur op*. The small part (*op*) moves to the end of the sentence.",
+        words: [
+          { text: "opstaan", en: "to get up" },
+          { text: "werken", en: "to work" },
+          { text: "eten", en: "to eat" },
+          { text: "drinken", en: "to drink" },
+          { text: "slapen", en: "to sleep" },
+          { text: "koken", en: "to cook" },
+        ],
+        phrases: [
+          { text: "Ik sta om zeven uur op.", en: "I get up at seven." },
+          { text: "Ik werk vandaag thuis.", en: "I'm working from home today." },
+          { text: "Wat eten we vanavond?", en: "What are we eating tonight?" },
+          { text: "Ik kook vanavond.", en: "I'm cooking tonight." },
+        ],
+      },
+      {
+        title: "Mijn huis",
+        title_en: "The home",
+        tip: "*Het huis*, but *de keuken*: learn each noun with its article. In the plural every noun takes **de**: *de huizen*.",
+        words: [
+          { text: "het huis", en: "the house" },
+          { text: "de keuken", en: "the kitchen" },
+          { text: "de badkamer", en: "the bathroom" },
+          { text: "de slaapkamer", en: "the bedroom" },
+          { text: "de woonkamer", en: "the living room" },
+          { text: "de deur", en: "the door" },
+        ],
+        phrases: [
+          { text: "Waar is de badkamer?", en: "Where is the bathroom?" },
+          { text: "De keuken is klein.", en: "The kitchen is small." },
+          { text: "Doe de deur dicht, alsjeblieft.", en: "Close the door, please." },
+          { text: "Ik woon in een appartement.", en: "I live in a flat." },
+        ],
+      },
+      {
+        title: "Het regent",
+        title_en: "The weather",
+        tip: "Expect weather talk every day. *Het regent* (it's raining) starts with **het**, just like English 'it'.",
+        words: [
+          { text: "het weer", en: "the weather" },
+          { text: "de regen", en: "the rain" },
+          { text: "de zon", en: "the sun" },
+          { text: "de wind", en: "the wind" },
+          { text: "koud", en: "cold" },
+          { text: "warm", en: "warm" },
+        ],
+        phrases: [
+          { text: "Het regent weer.", en: "It's raining again." },
+          { text: "Wat een mooi weer!", en: "What lovely weather!" },
+          { text: "Het is koud vandaag.", en: "It's cold today." },
+          { text: "Neem een jas mee.", en: "Take a coat with you." },
+        ],
+      },
+    ],
+  },
+
+  /* ───────────────────────── Unit 5 ───────────────────────── */
+  {
+    title: "Boodschappen",
+    title_en: "Errands",
+    icon: "euro",
+    goal: "Shop, compare and see a doctor",
+    lessons: [
+      {
+        title: "In de supermarkt",
+        title_en: "At the supermarket",
+        tip: "At the till you'll often hear *Wilt u het bonnetje?* (do you want the receipt?). A friendly *nee, dank u* is all you need.",
+        words: [
+          { text: "het brood", en: "the bread" },
+          { text: "de groente", en: "the vegetables" },
+          { text: "het fruit", en: "the fruit" },
+          { text: "de appel", en: "the apple" },
+          { text: "de tas", en: "the bag" },
+          { text: "de kassa", en: "the checkout" },
+        ],
+        phrases: [
+          { text: "Heeft u een tas nodig?", en: "Do you need a bag?" },
+          { text: "Waar vind ik de melk?", en: "Where do I find the milk?" },
+          { text: "Ik zoek de kassa.", en: "I'm looking for the checkout." },
+          { text: "Een kilo appels, graag.", en: "A kilo of apples, please." },
+        ],
+      },
+      {
+        title: "Te duur!",
+        title_en: "Sizes, prices, colours",
+        tip: "An adjective before a noun usually gets **-e**: *een rode jas*, *de grote tas*. After *is* it stays bare: *de jas is rood*.",
+        words: [
+          { text: "groot", en: "big" },
+          { text: "klein", en: "small" },
+          { text: "duur", en: "expensive" },
+          { text: "goedkoop", en: "cheap" },
+          { text: "rood", en: "red" },
+          { text: "blauw", en: "blue" },
+        ],
+        phrases: [
+          { text: "Dat is te duur.", en: "That's too expensive." },
+          { text: "Heeft u dit in het blauw?", en: "Do you have this in blue?" },
+          { text: "Het is te klein.", en: "It's too small." },
+          { text: "Is er korting?", en: "Is there a discount?" },
+        ],
+      },
+      {
+        title: "Bij de huisarts",
+        title_en: "At the doctor's",
+        tip: "In the Netherlands you see your **huisarts** (GP) first, and they refer you on. Many practices want you to call in the morning for a same-day appointment.",
+        words: [
+          { text: "de huisarts", en: "the GP, family doctor" },
+          { text: "de apotheek", en: "the pharmacy" },
+          { text: "ziek", en: "ill, sick" },
+          { text: "de pijn", en: "the pain" },
+          { text: "de afspraak", en: "the appointment" },
+          { text: "het medicijn", en: "the medicine" },
+        ],
+        phrases: [
+          { text: "Ik wil een afspraak maken.", en: "I'd like to make an appointment." },
+          { text: "Ik ben ziek.", en: "I'm ill." },
+          { text: "Ik heb pijn in mijn rug.", en: "My back hurts." },
+          { text: "Waar is de apotheek?", en: "Where is the pharmacy?" },
+        ],
+      },
+    ],
+  },
+
+  /* ───────────────────────── Unit 6 ───────────────────────── */
+  {
+    title: "Mensen",
+    title_en: "People",
+    icon: "people",
+    goal: "Family, work and small talk",
+    lessons: [
+      {
+        title: "Mijn familie",
+        title_en: "Family",
+        tip: "**Familie** is your wider family; the people you live with are *het gezin*. The plural of *kind* is *kinderen*.",
+        words: [
+          { text: "de familie", en: "the (extended) family" },
+          { text: "de moeder", en: "the mother" },
+          { text: "de vader", en: "the father" },
+          { text: "de broer", en: "the brother" },
+          { text: "de zus", en: "the sister" },
+          { text: "het kind", en: "the child" },
+        ],
+        phrases: [
+          { text: "Ik heb een broer en een zus.", en: "I have a brother and a sister." },
+          { text: "Mijn moeder woont in India.", en: "My mother lives in India." },
+          { text: "Hoeveel kinderen heeft u?", en: "How many children do you have?" },
+          { text: "Dit is mijn vader.", en: "This is my father." },
+        ],
+      },
+      {
+        title: "Werk en vrije tijd",
+        title_en: "Work and free time",
+        tip: "**Graag** after a verb means 'like to': *Ik lees graag* is 'I like reading'. A sentence that starts with a time still keeps the verb second: *In het weekend ga ik …*",
+        words: [
+          { text: "het werk", en: "the work, the job" },
+          { text: "de collega", en: "the colleague" },
+          { text: "de hobby", en: "the hobby" },
+          { text: "sporten", en: "to work out, do sport" },
+          { text: "lezen", en: "to read" },
+          { text: "het weekend", en: "the weekend" },
+        ],
+        phrases: [
+          { text: "Wat voor werk doe je?", en: "What do you do for work?" },
+          { text: "Ik werk als ingenieur.", en: "I work as an engineer." },
+          { text: "In het weekend ga ik sporten.", en: "At the weekend I go to the gym." },
+          { text: "Ik lees graag.", en: "I like reading." },
+        ],
+      },
+      {
+        title: "Gezellig!",
+        title_en: "Small talk",
+        tip: "**Gezellig** has no English twin: cosy, friendly, a good time together. Use it for a café, an evening or a person.",
+        words: [
+          { text: "leuk", en: "nice, fun" },
+          { text: "gezellig", en: "cosy, sociable, fun together" },
+          { text: "ook", en: "also, too" },
+          { text: "natuurlijk", en: "of course" },
+          { text: "misschien", en: "maybe" },
+          { text: "zin hebben in", en: "to feel like (something)" },
+        ],
+        phrases: [
+          { text: "Wat gezellig!", en: "How lovely!" },
+          { text: "Heb je zin in koffie?", en: "Do you feel like a coffee?" },
+          { text: "Ja, natuurlijk!", en: "Yes, of course!" },
+          { text: "Misschien morgen.", en: "Maybe tomorrow." },
+        ],
+      },
+    ],
+  },
 ];
 
 export const DUTCH = buildCourse("nl", drafts);

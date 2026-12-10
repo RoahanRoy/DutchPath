@@ -206,6 +206,211 @@ const drafts: UnitDraft[] = [
       },
     ],
   },
+  /* ───────────────────────── Unit 4 ───────────────────────── */
+  {
+    title: "숫자와 시간",
+    title_en: "Numbers & time",
+    icon: "clock",
+    goal: "Prices, counting and telling the time",
+    lessons: [
+      {
+        title: "일, 이, 삼",
+        title_en: "Numbers for prices and dates",
+        tip: "Korean has two sets of numbers. **Sino-Korean** (일, 이, 삼 …) is for prices, dates, phone numbers and minutes. Bigger numbers stack up: 십이 is 12, 이십 is 20, 오천 is 5,000.",
+        words: [
+          { text: "일", en: "one (Sino-Korean)" },
+          { text: "삼", en: "three (Sino-Korean)" },
+          { text: "사", en: "four (Sino-Korean)" },
+          { text: "육", en: "six (Sino-Korean)" },
+          { text: "칠", en: "seven (Sino-Korean)" },
+          { text: "팔", en: "eight (Sino-Korean)" },
+          { text: "구", en: "nine (Sino-Korean)" },
+          { text: "십", en: "ten (Sino-Korean)" },
+          { text: "천", en: "thousand" },
+        ],
+        phrases: [
+          { text: "삼천 원이에요.", en: "It's 3,000 won." },
+          { text: "전화번호가 뭐예요?", en: "What's your phone number?" },
+          { text: "생일이 언제예요?", en: "When is your birthday?" },
+        ],
+      },
+      {
+        title: "하나, 둘, 셋",
+        title_en: "Counting things",
+        tip: "**Native** numbers (하나, 둘, 셋 …) count things and people and tell the hour. Before a counter they shorten: 하나 → **한**, 둘 → **두**, 셋 → **세**, 넷 → **네**. **개** counts things, **명** counts people.",
+        words: [
+          { text: "둘", en: "two (native)" },
+          { text: "셋", en: "three (native)" },
+          { text: "넷", en: "four (native)" },
+          { text: "다섯", en: "five (native)" },
+          { text: "여섯", en: "six (native)" },
+          { text: "열", en: "ten (native)" },
+          { text: "개", en: "(counter for things)" },
+          { text: "명", en: "(counter for people)" },
+        ],
+        phrases: [
+          { text: "사과 세 개 주세요.", en: "Three apples, please." },
+          { text: "두 명이에요.", en: "There are two of us." },
+          { text: "몇 개예요?", en: "How many are there?" },
+        ],
+      },
+      {
+        title: "몇 시예요?",
+        title_en: "Telling the time",
+        tip: "Hours use native numbers, minutes use Sino-Korean: **세 시 삼십 분** is 3:30. Or say **반** (half): *세 시 반*. **오전** is a.m., **오후** is p.m.",
+        words: [
+          { text: "시", en: "o'clock" },
+          { text: "분", en: "minute(s)" },
+          { text: "반", en: "half (past)" },
+          { text: "지금", en: "now" },
+          { text: "오전", en: "a.m., morning" },
+          { text: "오후", en: "p.m., afternoon" },
+        ],
+        phrases: [
+          { text: "지금 몇 시예요?", en: "What time is it now?" },
+          { text: "세 시 반이에요.", en: "It's half past three." },
+          { text: "오후 두 시에 만나요.", en: "Let's meet at 2 p.m." },
+          { text: "열 시 십 분이에요.", en: "It's ten past ten." },
+        ],
+      },
+    ],
+  },
+
+  /* ───────────────────────── Unit 5 ───────────────────────── */
+  {
+    title: "하루",
+    title_en: "A normal day",
+    icon: "home",
+    goal: "Say what you do, where and when",
+    lessons: [
+      {
+        title: "가요, 먹어요",
+        title_en: "Everyday verbs",
+        tip: "The polite present ends in **-요**: 가다 → *가요*, 먹다 → *먹어요*. The same form is a statement or a question; only your voice changes: *가요?* means 'are you going?'",
+        words: [
+          { text: "가요", en: "(I) go" },
+          { text: "와요", en: "(I) come" },
+          { text: "먹어요", en: "(I) eat" },
+          { text: "마셔요", en: "(I) drink" },
+          { text: "자요", en: "(I) sleep" },
+          { text: "일해요", en: "(I) work" },
+          { text: "공부해요", en: "(I) study" },
+        ],
+        phrases: [
+          { text: "회사에 가요.", en: "I'm going to the office." },
+          { text: "커피 마셔요?", en: "Do you drink coffee?" },
+          { text: "저는 한국어를 공부해요.", en: "I study Korean." },
+          { text: "밥 먹었어요?", en: "Have you eaten? (a friendly hello)" },
+        ],
+      },
+      {
+        title: "어디 가요?",
+        title_en: "Places",
+        tip: "**에** marks where you're going: *학교에 가요*. **에서** marks where something happens: *식당에서 먹어요*.",
+        words: [
+          { text: "어디", en: "where" },
+          { text: "회사", en: "office, company" },
+          { text: "학교", en: "school" },
+          { text: "식당", en: "restaurant" },
+          { text: "가게", en: "shop" },
+          { text: "역", en: "station" },
+          { text: "병원", en: "hospital, clinic" },
+        ],
+        phrases: [
+          { text: "어디 가요?", en: "Where are you going?" },
+          { text: "역이 어디예요?", en: "Where is the station?" },
+          { text: "식당에서 먹어요.", en: "I eat at a restaurant." },
+          { text: "가게에 가요.", en: "I'm going to the shop." },
+        ],
+      },
+      {
+        title: "오늘, 내일",
+        title_en: "Days and meals",
+        tip: "**아침** means both 'morning' and 'breakfast', and **저녁** both 'evening' and 'dinner': meals are named after the time you eat them.",
+        words: [
+          { text: "오늘", en: "today" },
+          { text: "내일", en: "tomorrow" },
+          { text: "어제", en: "yesterday" },
+          { text: "주말", en: "weekend" },
+          { text: "아침", en: "morning; breakfast" },
+          { text: "저녁", en: "evening; dinner" },
+        ],
+        phrases: [
+          { text: "내일 만나요!", en: "See you tomorrow!" },
+          { text: "주말에 뭐 해요?", en: "What are you doing at the weekend?" },
+          { text: "아침 먹었어요?", en: "Did you have breakfast?" },
+          { text: "오늘 바빠요.", en: "I'm busy today." },
+        ],
+      },
+    ],
+  },
+
+  /* ───────────────────────── Unit 6 ───────────────────────── */
+  {
+    title: "같이 해요",
+    title_en: "Plans & feelings",
+    icon: "people",
+    goal: "Talk about likes, make plans, say how you feel",
+    lessons: [
+      {
+        title: "음악을 좋아해요",
+        title_en: "Likes and dislikes",
+        tip: "**좋아해요** (I like) and **싫어해요** (I dislike) take an object marked with **을/를**: *음악을 좋아해요*. **재미있어요** means 'it's fun' or 'it's interesting'.",
+        words: [
+          { text: "싫어해요", en: "(I) dislike" },
+          { text: "재미있어요", en: "it's fun, it's interesting" },
+          { text: "영화", en: "movie" },
+          { text: "음악", en: "music" },
+          { text: "운동", en: "exercise, sport" },
+          { text: "여행", en: "travel, a trip" },
+        ],
+        phrases: [
+          { text: "음악을 좋아해요.", en: "I like music." },
+          { text: "영화 재미있어요?", en: "Is the movie good?" },
+          { text: "운동을 싫어해요.", en: "I don't like exercise." },
+          { text: "여행을 좋아해요.", en: "I like travelling." },
+        ],
+      },
+      {
+        title: "시간 있어요?",
+        title_en: "Making plans",
+        tip: "**있어요** means both 'there is' and 'I have'; **없어요** is its opposite. *시간 있어요?* is 'Do you have time?' **같이** (*ga-chi*) means 'together'.",
+        words: [
+          { text: "같이", en: "together" },
+          { text: "시간", en: "time" },
+          { text: "있어요", en: "there is; (I) have" },
+          { text: "없어요", en: "there isn't; (I) don't have" },
+          { text: "좋아요", en: "good; okay!" },
+          { text: "언제", en: "when" },
+        ],
+        phrases: [
+          { text: "내일 시간 있어요?", en: "Are you free tomorrow?" },
+          { text: "같이 커피 마셔요!", en: "Let's get coffee together!" },
+          { text: "좋아요!", en: "Sounds good!" },
+          { text: "미안해요, 시간이 없어요.", en: "Sorry, I don't have time." },
+        ],
+      },
+      {
+        title: "배고파요",
+        title_en: "How you feel",
+        tip: "Korean usually drops 'I': **배고파요** alone means 'I'm hungry'. Say it with a rising tone to ask: *배고파요?* means 'Are you hungry?'",
+        words: [
+          { text: "배고파요", en: "(I'm) hungry" },
+          { text: "피곤해요", en: "(I'm) tired" },
+          { text: "행복해요", en: "(I'm) happy" },
+          { text: "바빠요", en: "(I'm) busy" },
+          { text: "아파요", en: "it hurts; (I'm) sick" },
+          { text: "기분", en: "mood, feeling" },
+        ],
+        phrases: [
+          { text: "배고파요. 밥 먹어요!", en: "I'm hungry. Let's eat!" },
+          { text: "오늘 좀 피곤해요.", en: "I'm a bit tired today." },
+          { text: "기분이 좋아요.", en: "I'm in a good mood." },
+          { text: "머리가 아파요.", en: "I have a headache." },
+        ],
+      },
+    ],
+  },
 ];
 
 export const KOREAN = buildCourse("ko", drafts);
