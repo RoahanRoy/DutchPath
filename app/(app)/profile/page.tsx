@@ -33,6 +33,8 @@ export default async function ProfilePage() {
     { count: a2LessonTotal },
     { count: b1LessonTotal },
     pathSummaries,
+    { count: courseWordCount },
+    { count: examWordCount },
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId).single(),
     supabase
@@ -61,6 +63,9 @@ export default async function ProfilePage() {
     supabase.from("lessons").select("id", { count: "exact", head: true }).eq("level", "A2"),
     supabase.from("lessons").select("id", { count: "exact", head: true }).eq("level", "B1"),
     getPathSummaries(supabase, cachedProfile),
+    // "Words known": every word in a course review queue, plus Dutch exam cards.
+    supabase.from("user_course_words").select("word_key", { count: "exact", head: true }).eq("user_id", userId),
+    supabase.from("user_vocabulary").select("card_id", { count: "exact", head: true }).eq("user_id", userId),
   ]);
 
   const activity: DailyActivity[] = activityRaw ?? [];
@@ -113,6 +118,7 @@ export default async function ProfilePage() {
       lessonsCompletedByLevel={lessonsCompletedByLevel}
       lessonTotalsByLevel={{ A2: a2LessonTotal ?? 0, B1: b1LessonTotal ?? 0 }}
       paths={pathSummaries.map((p) => ({ path: p.path, pct: p.pct, subtitle: p.subtitle }))}
+      wordsKnown={(courseWordCount ?? 0) + (examWordCount ?? 0)}
     />
   );
 }

@@ -6,11 +6,11 @@ import type { Profile, DailyActivity } from "@/lib/supabase/types";
 import { createClient } from "@/lib/supabase/client";
 import { useAppStore } from "@/lib/store";
 import { getInitials, getDaysUntilExam } from "@/lib/utils";
-import { useTheme, getColors, font } from "@/lib/use-theme";
-import { Screen, Display, Card, ProgressBar, screenTopPad } from "@/components/ui/screen";
+import { useTheme, useThemeMode, getColors, font } from "@/lib/use-theme";
+import { Screen, ProgressBar, screenTopPad } from "@/components/ui/screen";
 import Link from "next/link";
 import { PathBadge, type PathChip } from "@/components/course/path-chrome";
-import { pathHref, pathName, pathTint } from "@/lib/languages";
+import { pathHref, pathName } from "@/lib/languages";
 import { Icon } from "@/components/ui/icon";
 
 /**
@@ -46,6 +46,7 @@ interface Props {
   lessonTotalsByLevel: Record<string, number>;
   /** the learner's paths (languages and/or the exam), from lib/paths.ts */
   paths: PathChip[];
+  wordsKnown: number;
 }
 
 const ACHIEVEMENT_TITLES: Record<string, string> = {
@@ -84,10 +85,32 @@ const ACHIEVEMENT_TITLES: Record<string, string> = {
 };
 
 const GOAL_OPTIONS = [
+  { value: 5, label: "5", sub: "casual" },
   { value: 10, label: "10", sub: "steady" },
+  { value: 15, label: "15", sub: "regular" },
   { value: 20, label: "20", sub: "serious" },
   { value: 30, label: "30", sub: "all in" },
 ];
+
+const groupTitle = {
+  margin: "18px 16px 6px",
+  fontSize: 13, fontWeight: 600, letterSpacing: "0.3px", textTransform: "uppercase" as const,
+};
+
+/** "March", or "March 2025" when it isn't this year. */
+function sinceLabel(iso: string | null | undefined): string {
+  if (!iso) return "today";
+  const d = new Date(iso);
+  const month = d.toLocaleString("en-GB", { month: "long" });
+  return d.getFullYear() === new Date().getFullYear() ? month : `${month} ${d.getFullYear()}`;
+}
+
+/** The detail on a path row: "Unit 2 · 34%", or the exam path's subtitle. */
+function pathDetail(p: PathChip): string {
+  const unit = p.subtitle.match(/^Unit \d+/)?.[0];
+  if (p.pct === null) return p.subtitle.split(" · ")[0];
+  return unit ? `${unit} · ${p.pct}%` : `${p.pct}%`;
+}
 
 const LEVEL_CARDS: { code: "A2" | "B1" | "B2"; name: string; available: boolean }[] = [
   { code: "A2", name: "Basic Dutch", available: true },
@@ -95,9 +118,10 @@ const LEVEL_CARDS: { code: "A2" | "B1" | "B2"; name: string; available: boolean 
   { code: "B2", name: "Staatsexamen NT2 II", available: false },
 ];
 
-export function ProfileClient({ profile, activity, achievements, userId, avgScore, completedCount, writingAvgScore, writingCompletedCount, listeningAvgScore, listeningCompletedCount, lessonsCompletedByLevel, lessonTotalsByLevel, paths }: Props) {
+export function ProfileClient({ profile, activity, achievements, userId, avgScore, completedCount, writingAvgScore, writingCompletedCount, listeningAvgScore, listeningCompletedCount, lessonsCompletedByLevel, lessonTotalsByLevel, paths, wordsKnown }: Props) {
   const router = useRouter();
-  const { isDark, toggle: toggleTheme } = useTheme();
+  const { isDark } = useTheme();
+  const { mode, setMode } = useThemeMode();
   const c = getColors(isDark);
   const setProfile = useAppStore((s) => s.setProfile);
   const [currentLevel, setCurrentLevel] = useState<"A2" | "B1" | "B2">(
@@ -219,90 +243,116 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
     <Screen>
       <main style={{ padding: `${screenTopPad} 20px 20px`, display: "flex", flexDirection: "column", gap: 26 }}>
 
-        {/* ── Hero ── */}
-        <section style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <div
-            style={{
-              width: 62, height: 62, flex: "none", borderRadius: 9999, background: c.coSoft,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontFamily: font.body, fontSize: 25, color: c.coInk, overflow: "hidden",
-            }}
-          >
-            {profile.avatar_url ? (
-              <img src={profile.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            ) : (
-              getInitials(profile.username)
-            )}
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <Display c={c} as="h2" style={{ fontSize: 26 }}>{profile.username}</Display>
-            <div style={{ fontSize: 12.5, color: c.ink70, marginTop: 3 }}>
-              {currentLevel} · {profile.streak_days} day streak · {profile.xp_total.toLocaleString()} XP
+        {/* ── You ── */}
+        <section>
+          <h1 style={{ margin: 0, fontFamily: font.body, fontWeight: 800, fontSize: 34, lineHeight: "40px", letterSpacing: "-0.5px", color: c.ink }}>You</h1>
+
+          <div style={{ marginTop: 14, padding: "14px 16px", borderRadius: 22, background: c.card, boxShadow: c.shadowSoft, display: "flex", alignItems: "center", gap: 14 }}>
+            <div style={{ width: 56, height: 56, flex: "none", borderRadius: 28, background: c.coSoft, color: c.co, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: font.body, fontWeight: 900, fontSize: 24, overflow: "hidden" }}>
+              {profile.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={profile.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              ) : (
+                getInitials(profile.username)
+              )}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontFamily: font.body, fontWeight: 800, fontSize: 20, lineHeight: "25px", color: c.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{profile.username}</div>
+              <div style={{ fontSize: 14, lineHeight: "19px", color: c.ink45 }}>
+                {paths.length} {paths.length === 1 ? "path" : "paths"} · learning since {sinceLabel(profile.created_at)}
+              </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-            style={{
-              width: 38, height: 38, flex: "none", borderRadius: 9999,
-              border: `1px solid ${c.line}`, background: c.card, cursor: "pointer",
-              display: "flex", alignItems: "center", justifyContent: "center", padding: 0,
-            }}
-          >
-            <span className="mso" style={{ fontSize: 19, color: c.ink70 }}>
-              {isDark ? "light_mode" : "dark_mode"}
-            </span>
-          </button>
-        </section>
 
-        {/* ── Stat grid ── */}
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
-          {[
-            { icon: "bolt", fg: c.or, value: profile.xp_total.toLocaleString(), label: "total xp" },
-            { icon: "local_fire_department", fg: c.or, value: String(profile.streak_days), label: "day streak" },
-            { icon: "menu_book", fg: c.co, value: String(completedCount), label: "lessons" },
-            { icon: "edit_note", fg: c.or, value: String(writingCompletedCount), label: "writing" },
-            { icon: "headphones", fg: c.co, value: String(listeningCompletedCount), label: "listening" },
-            { icon: "military_tech", fg: c.gr, value: `${unlockedCount}`, label: "stamps" },
-          ].map((stat) => (
-            <Card key={stat.label} c={c} style={{ padding: 14, borderRadius: 16 }}>
-              <span className="mso mso-fill" style={{ fontSize: 18, color: stat.fg }}>{stat.icon}</span>
-              <div style={{ fontFamily: font.body, fontSize: 23, lineHeight: 1, color: c.ink, marginTop: 8 }}>
-                {stat.value}
+          <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
+            {[
+              { icon: "flame", fg: c.flame, value: String(profile.streak_days), label: "Day streak" },
+              { icon: "bolt", fg: c.gold, value: profile.xp_total.toLocaleString(), label: "Total XP" },
+              { icon: "book", fg: c.co, value: wordsKnown.toLocaleString(), label: "Words known" },
+            ].map((stat) => (
+              <div key={stat.label} style={{ padding: 12, borderRadius: 20, background: c.card, boxShadow: c.shadowSoft }}>
+                <Icon name={stat.icon} size={18} color={stat.fg} />
+                <div style={{ marginTop: 4, fontFamily: font.body, fontWeight: 900, fontSize: 22, lineHeight: "26px", color: c.ink }}>{stat.value}</div>
+                <div style={{ fontSize: 12, color: c.ink45 }}>{stat.label}</div>
               </div>
-              <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: c.ink45, marginTop: 4 }}>
-                {stat.label}
-              </div>
-            </Card>
-          ))}
-        </section>
+            ))}
+          </div>
 
-        {/* ── Paths ── */}
-        <section aria-label="Your paths">
-          <h3 style={{ fontSize: 13, textTransform: "uppercase", fontWeight: 600, letterSpacing: "0.04em", color: c.ink45, margin: "0 0 8px 16px" }}>
-            Your paths
-          </h3>
+          <h2 style={{ ...groupTitle, color: c.ink45 }}>Paths</h2>
           <div style={{ borderRadius: 22, background: c.card, boxShadow: c.shadowSoft, overflow: "hidden" }}>
             {paths.map((p, i) => (
               <Link
                 key={p.path}
                 href={pathHref(p.path)}
-                style={{ minHeight: 52, padding: "8px 16px", display: "flex", alignItems: "center", gap: 12, color: c.ink, textDecoration: "none", borderTop: i === 0 ? "none" : `0.5px solid ${c.line}` }}
+                style={{ minHeight: 50, padding: "8px 16px", display: "flex", alignItems: "center", gap: 12, color: c.ink, textDecoration: "none", borderTop: i === 0 ? "none" : `0.5px solid ${c.line}` }}
               >
                 <PathBadge path={p.path} isDark={isDark} size={30} />
                 <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>{pathName(p.path)}</span>
-                <span style={{ fontSize: 14, color: c.ink45 }}>{p.pct !== null ? `${p.pct}%` : p.subtitle.split(" · ")[0]}</span>
-                <span aria-hidden style={{ width: 4, height: 18, borderRadius: 2, background: pathTint(p.path, isDark).fill }} />
+                <span style={{ fontSize: 14, color: c.ink45 }}>{pathDetail(p)}</span>
               </Link>
             ))}
             <Link
               href="/paths"
-              style={{ minHeight: 52, padding: "0 16px", display: "flex", alignItems: "center", gap: 12, color: c.co, textDecoration: "none", borderTop: paths.length ? `0.5px solid ${c.line}` : "none", fontSize: 16, fontWeight: 600 }}
+              style={{ minHeight: 50, padding: "0 16px", display: "flex", alignItems: "center", gap: 12, color: c.co, textDecoration: "none", borderTop: paths.length ? `0.5px solid ${c.line}` : "none", fontSize: 16, fontWeight: 600 }}
             >
               <span style={{ width: 30, display: "flex", justifyContent: "center" }}><Icon name="plus" size={20} strokeWidth={2.6} /></span>
-              Add or remove paths
+              Add a path
             </Link>
+          </div>
+
+          <h2 style={{ ...groupTitle, color: c.ink45 }}>Settings</h2>
+          <div style={{ borderRadius: 22, background: c.card, boxShadow: c.shadowSoft, overflow: "hidden" }}>
+            <div style={{ minHeight: 54, padding: "0 12px 0 16px", display: "flex", alignItems: "center", gap: 12 }}>
+              <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>Appearance</span>
+              <div role="radiogroup" aria-label="Appearance" style={{ height: 34, padding: 3, borderRadius: 17, background: c.fill, display: "flex" }}>
+                {(["light", "dark", "auto"] as const).map((m) => {
+                  const on = mode === m;
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setMode(m)}
+                      style={{
+                        height: 28, padding: "0 12px", borderRadius: 14, border: "none", cursor: "pointer",
+                        background: on ? c.card : "transparent", color: on ? c.ink : c.ink45,
+                        boxShadow: on ? "0 1px 3px rgba(0,0,0,.12)" : "none",
+                        fontFamily: font.headline, fontWeight: 700, fontSize: 13,
+                      }}
+                    >
+                      {m === "light" ? "Light" : m === "dark" ? "Dark" : "Auto"}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <label style={{ position: "relative", minHeight: 50, padding: "0 16px", display: "flex", alignItems: "center", gap: 8, borderTop: `0.5px solid ${c.line}`, cursor: "pointer" }}>
+              <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>Daily goal</span>
+              <span style={{ fontSize: 15, color: c.ink45 }}>{goalMinutes} min</span>
+              <Icon name="chevronRight" size={16} color={c.ink25} strokeWidth={2.6} />
+              <select
+                aria-label="Daily goal"
+                value={goalMinutes}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setGoalMinutes(v);
+                  void saveFields({ daily_goal_minutes: v });
+                }}
+                style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", fontSize: 16 }}
+              >
+                {GOAL_OPTIONS.map((g) => (
+                  <option key={g.value} value={g.value}>{g.value} min · {g.sub}</option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              style={{ width: "100%", minHeight: 50, padding: "0 16px", display: "flex", alignItems: "center", border: "none", borderTop: `0.5px solid ${c.line}`, background: "transparent", cursor: "pointer", fontFamily: font.headline, fontSize: 16, fontWeight: 600, color: c.rd, textAlign: "left" }}
+            >
+              Sign out
+            </button>
           </div>
         </section>
 
@@ -385,7 +435,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
               </div>
               <span style={{ fontFamily: font.body, fontSize: 24, lineHeight: 1, color: c.co }}>{avgScore}%</span>
               <p style={{ fontSize: 10, fontWeight: 700, color: c.onSurfaceVariant, margin: 0, textTransform: "uppercase", letterSpacing: "0.05em", textAlign: "center" }}>
-                Lezen gem.<br />{completedCount} lessen
+                Reading avg<br />{completedCount} lessons
               </p>
             </div>
             {/* Writing ring */}
@@ -405,7 +455,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
               </div>
               <span style={{ fontFamily: font.body, fontSize: 24, lineHeight: 1, color: c.or }}>{writingAvgScore}%</span>
               <p style={{ fontSize: 10, fontWeight: 700, color: c.onSurfaceVariant, margin: 0, textTransform: "uppercase", letterSpacing: "0.05em", textAlign: "center" }}>
-                Schrijven gem.<br />{writingCompletedCount} opdrachten
+                Writing avg<br />{writingCompletedCount} tasks
               </p>
             </div>
             {/* Listening ring */}
@@ -425,7 +475,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
               </div>
               <span style={{ fontFamily: font.body, fontSize: 24, lineHeight: 1, color: c.gr }}>{listeningAvgScore}%</span>
               <p style={{ fontSize: 10, fontWeight: 700, color: c.onSurfaceVariant, margin: 0, textTransform: "uppercase", letterSpacing: "0.05em", textAlign: "center" }}>
-                Luisteren gem.<br />{listeningCompletedCount} taken
+                Listening avg<br />{listeningCompletedCount} tasks
               </p>
             </div>
           </div>
@@ -456,7 +506,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
         {/* ── Settings Card ── */}
         <section style={{ background: c.card, boxShadow: c.shadowSoft, padding: 18, borderRadius: 18, display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3 style={{ fontFamily: font.body, fontWeight: 400, fontSize: 24, letterSpacing: "-0.01em", margin: 0, color: c.ink }}>Learning goals</h3>
+            <h3 style={{ fontFamily: font.body, fontWeight: 400, fontSize: 24, letterSpacing: "-0.01em", margin: 0, color: c.ink }}>Exam dates</h3>
             <span className="mso" style={{ color: c.onSurfaceVariant, fontSize: 24 }}>settings</span>
           </div>
 
@@ -468,7 +518,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <span className="mso" style={{ color: c.primary, fontSize: 20 }}>menu_book</span>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>Leesexamendatum</span>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>Reading exam date</span>
               </div>
               {examCompleted ? (
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 800, color: c.gr, textTransform: "uppercase", letterSpacing: "0.05em" }}>
@@ -527,7 +577,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <span className="mso" style={{ color: c.secondary, fontSize: 20 }}>edit_note</span>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>Schrijfexamendatum</span>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>Writing exam date</span>
               </div>
               {writingExamCompleted ? (
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 800, color: c.gr, textTransform: "uppercase", letterSpacing: "0.05em" }}>
@@ -587,7 +637,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <span className="mso" style={{ color: c.tertiary, fontSize: 20 }}>public</span>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>KNM-examendatum</span>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>KNM exam date</span>
               </div>
               {knmExamCompleted ? (
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 800, color: c.gr, textTransform: "uppercase", letterSpacing: "0.05em" }}>
@@ -647,7 +697,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <span className="mso" style={{ color: c.primary, fontSize: 20 }}>headphones</span>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>Luisterexamendatum</span>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>Listening exam date</span>
               </div>
               {listeningExamCompleted ? (
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 800, color: c.gr, textTransform: "uppercase", letterSpacing: "0.05em" }}>
@@ -698,84 +748,6 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
             </button>
           </div>
 
-          {/* Daily Goal */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <label style={{ fontSize: 12, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em", color: c.onSurfaceVariant }}>
-              Daily goal
-            </label>
-            <div style={{ display: "flex", gap: 8 }}>
-              {GOAL_OPTIONS.map((goal) => (
-                <button
-                  key={goal.value}
-                  onClick={() => { setGoalMinutes(goal.value); saveFields({ daily_goal_minutes: goal.value }); }}
-                  style={{
-                    flex: 1, padding: "14px 4px", borderRadius: 16, cursor: "pointer",
-                    display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
-                    fontFamily: font.headline,
-                    border: `1.5px solid ${goalMinutes === goal.value ? c.co : c.line}`,
-                    background: goalMinutes === goal.value ? c.coSoft : c.card,
-                    transition: "border-color 0.2s, background 0.2s",
-                  }}
-                >
-                  <span style={{ fontFamily: font.body, fontSize: 24, lineHeight: 1, color: goalMinutes === goal.value ? c.coInk : c.ink }}>
-                    {goal.label}
-                    <span style={{ fontFamily: font.headline, fontSize: 11, fontWeight: 600 }}> min</span>
-                  </span>
-                  <span style={{ fontSize: 10.5, color: c.ink45 }}>{goal.sub}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Dark Mode Toggle */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 8 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span className="mso" style={{ color: c.primary, fontSize: 20 }}>
-                {isDark ? "dark_mode" : "light_mode"}
-              </span>
-              <span style={{ fontSize: 14, fontWeight: 700 }}>{isDark ? "Dark mode" : "Light mode"}</span>
-            </div>
-            {/* Toggle switch */}
-            <button
-              role="switch"
-              aria-checked={isDark}
-              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              onClick={toggleTheme}
-              style={{
-                position: "relative", width: 52, height: 28, borderRadius: 9999,
-                border: "none", cursor: "pointer", padding: 0, flexShrink: 0,
-                background: isDark ? c.primary : c.surfaceHighest,
-                transition: "background 0.3s",
-              }}
-            >
-              <div style={{
-                position: "absolute", top: 3, left: isDark ? 27 : 3,
-                width: 22, height: 22, borderRadius: 9999,
-                background: isDark ? c.background : "#ffffff",
-                boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
-                transition: "left 0.3s, background 0.3s",
-                display: "flex", alignItems: "center", justifyContent: "center",
-              }}>
-                <span className="mso" style={{ fontSize: 14, color: isDark ? c.primary : c.outline }}>
-                  {isDark ? "dark_mode" : "light_mode"}
-                </span>
-              </div>
-            </button>
-          </div>
-
-          {/* Sign Out */}
-          <button
-            onClick={handleSignOut}
-            style={{
-              width: "100%", padding: 12, borderRadius: 9999, cursor: "pointer",
-              background: "transparent", border: `1.5px solid ${c.outlineVariant}`,
-              color: c.onSurfaceVariant, fontWeight: 600, fontSize: 14, fontFamily: font.headline,
-              display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-            }}
-          >
-            <span className="mso" style={{ fontSize: 18 }}>logout</span>
-            Sign out
-          </button>
         </section>
 
         {/* ── Paspoort ──
@@ -785,7 +757,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
         <section>
           <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 12 }}>
             <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: c.ink45 }}>
-              Paspoort
+              Achievements
             </span>
             <span style={{ flex: 1, height: 1, background: c.line }} />
             <span style={{ fontSize: 10.5, fontWeight: 600, color: c.ink45, flex: "none" }}>
