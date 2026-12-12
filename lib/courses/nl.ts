@@ -1,12 +1,15 @@
 import { buildCourse } from "./build";
 import type { UnitDraft } from "./types";
+import { NL_UNITS_07_28 } from "./nl-units-07-28";
+import { NL_UNITS_29_50 } from "./nl-units-29-50";
 
 /**
  * Everyday Dutch, from zero. Separate from the Inburgering exam lessons
  * (those live in the `lessons` table and stay on the exam path): this course
  * is for daily life, at the pace of the other languages.
  *
- * Append new lessons and units at the end: keys are positional.
+ * 50 units, zero to B1. Append new lessons and units at the end: keys are
+ * positional.
  */
 const drafts: UnitDraft[] = [
   /* ───────────────────────── Unit 1 ───────────────────────── */
@@ -434,4 +437,5 @@ const drafts: UnitDraft[] = [
   },
 ];
 
-export const DUTCH = buildCourse("nl", drafts);
+// Units 7–50 (A1 → B1) live in their own files; order is the key order.
+export const DUTCH = buildCourse("nl", [...drafts, ...NL_UNITS_07_28, ...NL_UNITS_29_50]);
