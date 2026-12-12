@@ -1,43 +1,63 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 /**
  * Theme hook — manages dark/light mode via the `dark` class on <html>.
  * Persists preference in localStorage.
+ *
+ * The `dark` class is the single source of truth: the inline script in
+ * app/layout.tsx sets it before paint, and every component reads it through
+ * one shared subscription. Before this, each component kept its own copy, so
+ * anything that stays mounted across navigations (the top bar, the tab bar)
+ * kept the old colours after a toggle until the page was reloaded.
  *
  * Storage access is wrapped: localStorage throws outright when the browser
  * blocks site data, and unguarded that took down every page using this hook.
  * Without storage the theme still follows the OS; only the saved override is
  * lost.
  */
-export function useTheme() {
-  const [isDark, setIsDark] = useState(false);
+function readStored(): string | null {
+  try {
+    return localStorage.getItem("theme");
+  } catch {
+    return null;
+  }
+}
 
-  useEffect(() => {
-    let stored: string | null = null;
-    try {
-      stored = localStorage.getItem("theme");
-    } catch {
-      // Fall through to the OS preference.
-    }
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const dark = stored === "dark" || (!stored && prefersDark);
-    setIsDark(dark);
-    document.documentElement.classList.toggle("dark", dark);
-  }, []);
+function subscribe(onChange: () => void) {
+  const root = document.documentElement;
+  const observer = new MutationObserver(onChange);
+  observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+
+  // With no saved choice the app follows the OS, including a change made
+  // while the app is open.
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const onSystem = () => {
+    if (!readStored()) root.classList.toggle("dark", media.matches);
+  };
+  media.addEventListener("change", onSystem);
+
+  return () => {
+    observer.disconnect();
+    media.removeEventListener("change", onSystem);
+  };
+}
+
+const getSnapshot = () => document.documentElement.classList.contains("dark");
+const getServerSnapshot = () => false;
+
+export function useTheme() {
+  const isDark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const toggle = useCallback(() => {
-    setIsDark((prev) => {
-      const next = !prev;
-      document.documentElement.classList.toggle("dark", next);
-      try {
-        localStorage.setItem("theme", next ? "dark" : "light");
-      } catch {
-        // The toggle still applies for this page view.
-      }
-      return next;
-    });
+    const next = !document.documentElement.classList.contains("dark");
+    document.documentElement.classList.toggle("dark", next);
+    try {
+      localStorage.setItem("theme", next ? "dark" : "light");
+    } catch {
+      // The toggle still applies for this page view.
+    }
   }, []);
 
   return { isDark, toggle };
