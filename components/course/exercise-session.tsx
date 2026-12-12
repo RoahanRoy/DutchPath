@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { font, type Palette } from "@/lib/use-theme";
-import { GlassHeader, Kicker, ProgressBar, primaryButton, ghostButton, optionRow } from "@/components/ui/screen";
+import { Icon } from "@/components/ui/icon";
 import { PronunciationRecorder } from "@/components/speaking/pronunciation-recorder";
 import { NORMAL_RATE, SLOW_RATE, speak, stopSpeaking, type SpeechLang } from "@/lib/speech/voice";
 import { GRADED, checkBuild, checkTyped, type Exercise, type ExerciseResult } from "@/lib/courses/exercises";
@@ -14,11 +15,27 @@ import type { LanguageDef } from "@/lib/languages";
  * queued again at the end (at most twice), but only its first try counts
  * toward the results handed to `onFinish`.
  *
- * Generalised from the Spanish track's session. Imports no Supabase client:
- * the player that hosts it owns persistence.
+ * Layout follows the Parley lesson mockups: a chunky progress bar, the
+ * question as a title, a word card, answers as a 2×2 grid of tiles, and a
+ * Check button; feedback rises as a tinted sheet.
+ *
+ * Imports no Supabase client: the player that hosts it owns persistence.
  */
 
 const MAX_RETRIES = 2;
+
+/** "Skip for 15 min": speaking items are left out until this time. */
+const SPEAK_OFF_KEY = "parley-speak-off-until";
+const SPEAK_OFF_MS = 15 * 60 * 1000;
+
+function speakOffNow(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return Number(localStorage.getItem(SPEAK_OFF_KEY) ?? 0) > Date.now();
+  } catch {
+    return false;
+  }
+}
 
 /** Extra keys under the answer box, for letters a phone keyboard hides. */
 const ACCENTS: Partial<Record<string, string[]>> = {
@@ -46,6 +63,7 @@ export function ExerciseSession({
   backHref,
   azureEnabled,
   voiceOk,
+  newWordKeys,
   onFinish,
 }: {
   c: Palette;
@@ -58,13 +76,20 @@ export function ExerciseSession({
   azureEnabled: boolean;
   /** the device has a voice for this language; otherwise audio buttons are hidden */
   voiceOk: boolean;
+  /** word keys introduced by this lesson: their questions carry a "New word" chip */
+  newWordKeys?: string[];
   onFinish: (results: ExerciseResult[]) => void;
 }) {
+  // Sessions start from a tap, so this initialiser runs in the browser.
+  const [speakOff, setSpeakOff] = useState(speakOffNow);
   const [queue, setQueue] = useState<Exercise[]>(exercises);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => {
+    let i = 0;
+    while (speakOff && i < exercises.length - 1 && exercises[i].kind === "speak") i++;
+    return i;
+  });
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [speakOff, setSpeakOff] = useState(false);
-  // Build / type drafts live here so the sticky footer can submit them.
+  // Drafts live here so the bottom bar can check them.
   const [picked, setPicked] = useState<number[]>([]);
   const [typed, setTyped] = useState("");
   const [chosen, setChosen] = useState<number | null>(null);
@@ -74,6 +99,7 @@ export function ExerciseSession({
   const finishedRef = useRef(false);
 
   const ex = queue[index];
+  const isNew = !!ex && "wordKey" in ex && !!ex.wordKey && !!newWordKeys?.includes(ex.wordKey);
 
   useEffect(() => () => stopSpeaking(), []);
 
@@ -124,7 +150,17 @@ export function ExerciseSession({
     advance(q, index, speakOff);
   };
 
-  const submit = () => {
+  const skipSpeaking = () => {
+    try {
+      localStorage.setItem(SPEAK_OFF_KEY, String(Date.now() + SPEAK_OFF_MS));
+    } catch {
+      // Still skipped for the rest of this session.
+    }
+    setSpeakOff(true);
+    advance(queue, index, true);
+  };
+
+  const check = () => {
     if (!ex || feedback) return;
     if (ex.kind === "build") {
       const words = picked.map((i) => ex.tiles[i]);
@@ -132,70 +168,61 @@ export function ExerciseSession({
     } else if (ex.kind === "type") {
       const v = checkTyped(typed, ex.accepted, lang);
       answer(v.correct, { note: v.note, solution: v.correct ? undefined : ex.answer });
+    } else if (ex.kind === "choose" && chosen !== null) {
+      answer(chosen === ex.answer, { solution: ex.options[ex.answer] });
+    } else if (ex.kind === "listen" && chosen !== null) {
+      answer(chosen === ex.answer, { solution: `${ex.audio} = ${ex.translation}` });
     }
   };
 
-  // Enter continues after feedback (typing handles its own Enter to submit).
-  const continueRef = useRef(continueOn);
+  // Enter checks a draft, then continues after feedback.
+  const keyRef = useRef<() => void>(() => {});
   useEffect(() => {
-    continueRef.current = continueOn;
+    keyRef.current = feedback ? continueOn : check;
   });
   useEffect(() => {
-    if (!feedback) return;
+    if (!ex || ex.kind === "speak" || ex.kind === "type") return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        continueRef.current();
-      }
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      keyRef.current();
     };
-    // Defer so the Enter that submitted doesn't also continue.
+    // Defer so the Enter that checked an answer doesn't also continue.
     const t = setTimeout(() => window.addEventListener("keydown", onKey), 50);
     return () => {
       clearTimeout(t);
       window.removeEventListener("keydown", onKey);
     };
-  }, [feedback]);
+  }, [ex, feedback]);
 
   if (!ex) return null;
 
   const pct = (index / queue.length) * 100;
-  const fb = feedback
-    ? feedback.correct
-      ? { bg: c.grSoft, fg: c.gr, icon: "check_circle", title: feedback.note ? "Correct" : pickPraise(lang.code, index) }
-      : { bg: c.rdSoft, fg: c.rd, icon: "cancel", title: "Not quite" }
-    : null;
-
-  const canSubmit = ex.kind === "build" ? picked.length > 0 : ex.kind === "type" ? typed.trim().length > 0 : false;
+  const canCheck =
+    ex.kind === "build" ? picked.length > 0
+      : ex.kind === "type" ? typed.trim().length > 0
+        : ex.kind === "choose" || ex.kind === "listen" ? chosen !== null
+          : false;
 
   return (
     <>
-      <GlassHeader
-        c={c}
-        back={backHref}
-        closeIcon
-        center={<ProgressBar c={c} pct={pct} fill={tint.fill} height={12} />}
-        trailing={
-          <span style={{ fontSize: 11.5, fontWeight: 600, color: c.ink45, flex: "none" }}>
-            {Math.min(index + 1, queue.length)}/{queue.length}
-          </span>
-        }
-      />
+      <TopBar c={c} tint={tint} pct={pct} count={`${Math.min(index + 1, queue.length)}/${queue.length}`} backHref={backHref} />
 
-      <div key={`${ex.id}-${index}`} className="fm-fade-up" style={{ padding: "22px 20px 16px", flex: 1, display: "flex", flexDirection: "column", gap: 16 }}>
+      <div key={`${ex.id}-${index}`} className="fm-fade-up" style={{ padding: "10px 20px 20px", flex: 1, display: "flex", flexDirection: "column" }}>
         {ex.kind === "intro" && <IntroCard c={c} lang={lang} tint={tint} showRoman={showRoman} ex={ex} voiceOk={voiceOk} say={say} />}
 
         {ex.kind === "choose" && (
           <>
-            <Kicker c={c}>{ex.from === "target" ? "What does this mean?" : `How do you say this in ${lang.name}?`}</Kicker>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              {ex.from === "target" && voiceOk && <SpeakerButton tint={tint} onClick={() => say(ex.prompt)} autoPlay={() => say(ex.prompt)} />}
-              <div>
-                <div lang={ex.from === "target" ? lang.htmlLang : "en"} style={{ fontFamily: ex.from === "target" ? lang.font : font.body, fontWeight: 700, fontSize: 26, lineHeight: 1.25, color: c.ink }}>{ex.prompt}</div>
-                {showRoman && ex.roman && <div style={{ fontSize: 14, color: c.ink45, marginTop: 2 }}>{ex.roman}</div>}
-              </div>
-            </div>
-            <Options
+            {isNew && <Chip tint={tint} icon="starFill">New word</Chip>}
+            <Title>{ex.from === "target" ? "What does this mean?" : `How do you say this in ${lang.name}?`}</Title>
+            {ex.from === "target" ? (
+              <WordCard c={c} tint={tint} lang={lang} text={ex.prompt} roman={showRoman ? ex.roman : undefined} voiceOk={voiceOk} say={say} />
+            ) : (
+              <div style={{ ...card(c), marginTop: 16, padding: "26px 22px", textAlign: "center", fontFamily: font.body, fontWeight: 800, fontSize: 28, lineHeight: 1.25, color: c.ink }}>{ex.prompt}</div>
+            )}
+            <Answers
               c={c}
+              tint={tint}
               options={ex.options}
               answer={ex.answer}
               chosen={chosen}
@@ -205,7 +232,6 @@ export function ExerciseSession({
               onPick={(i) => {
                 setChosen(i);
                 if (ex.from === "en") say(ex.options[i]);
-                answer(i === ex.answer, { solution: ex.options[ex.answer] });
               }}
             />
           </>
@@ -213,25 +239,22 @@ export function ExerciseSession({
 
         {ex.kind === "listen" && (
           <>
-            <Kicker c={c}>Tap what you hear</Kicker>
-            <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "center", padding: "6px 0 4px" }}>
+            {isNew && <Chip tint={tint} icon="starFill">New word</Chip>}
+            <Title>Tap what you hear</Title>
+            <div style={{ ...card(c), marginTop: 16, padding: "26px 22px", display: "flex", gap: 14, alignItems: "center", justifyContent: "center" }}>
               <SpeakerButton tint={tint} size={72} onClick={() => say(ex.audio)} autoPlay={() => say(ex.audio)} />
-              <button type="button" onClick={() => say(ex.audio, true)} aria-label="Play slowly" className="tap-shrink" style={{ ...roundBtn(c, 48), fontFamily: font.body, fontWeight: 800, fontSize: 14, color: c.ink }}>
-                0.7×
-              </button>
+              <SlowButton c={c} onClick={() => say(ex.audio, true)} />
             </div>
-            <Options
+            <Answers
               c={c}
+              tint={tint}
               options={ex.options}
               answer={ex.answer}
               chosen={chosen}
               locked={!!feedback}
               targetFont={lang.font}
               targetLang={lang.htmlLang}
-              onPick={(i) => {
-                setChosen(i);
-                answer(i === ex.answer, { solution: `${ex.audio} = ${ex.translation}` });
-              }}
+              onPick={setChosen}
             />
           </>
         )}
@@ -239,6 +262,7 @@ export function ExerciseSession({
         {ex.kind === "build" && (
           <BuildEx
             c={c}
+            tint={tint}
             lang={lang}
             ex={ex}
             picked={picked}
@@ -252,91 +276,67 @@ export function ExerciseSession({
         )}
 
         {ex.kind === "type" && (
-          <TypeEx c={c} lang={lang} ex={ex} value={typed} onChange={setTyped} locked={!!feedback} onSubmit={submit} />
+          <TypeEx c={c} lang={lang} ex={ex} value={typed} onChange={setTyped} locked={!!feedback} onSubmit={() => (feedback ? continueOn() : check())} />
         )}
 
         {ex.kind === "match" && (
-          <MatchEx c={c} lang={lang} ex={ex} locked={!!feedback} say={say} onDone={(mistakes) => answer(mistakes === 0, mistakes > 0 ? { note: `${mistakes} wrong ${mistakes === 1 ? "pair" : "pairs"} along the way` } : {})} />
+          <MatchEx c={c} tint={tint} lang={lang} ex={ex} locked={!!feedback} say={say} onDone={(mistakes) => answer(mistakes === 0, mistakes > 0 ? { note: `${mistakes} wrong ${mistakes === 1 ? "pair" : "pairs"} along the way.` } : {})} />
         )}
 
         {ex.kind === "speak" && (
           <>
-            <Kicker c={c} style={{ textAlign: "center" }}>Say it out loud</Kicker>
-            <PronunciationRecorder
-              key={`${ex.id}-${index}`}
-              c={c}
-              lang={lang.speech as SpeechLang}
-              referenceText={ex.text}
-              translation={showRoman && ex.roman ? `${ex.roman} · ${ex.en}` : ex.en}
-              audioUrl={null}
-              audioSlowUrl={null}
-              azureEnabled={azureEnabled}
-              autoPlay
-              continueLabel="Continue"
-              onDone={() => advance(queue, index, speakOff)}
-            />
-            <button
-              type="button"
-              onClick={() => {
-                setSpeakOff(true);
-                advance(queue, index, true);
-              }}
-              style={{ ...ghostButton(c), alignSelf: "center" }}
-            >
-              Can&apos;t speak now
-            </button>
+            <Chip tint={tint} icon="mic">Speak</Chip>
+            <Title>Say this out loud</Title>
+            <div style={{ marginTop: 16, flex: 1, display: "flex", flexDirection: "column" }}>
+              <PronunciationRecorder
+                key={`${ex.id}-${index}`}
+                c={c}
+                variant="card"
+                tint={tint}
+                lang={lang.speech as SpeechLang}
+                textFont={lang.font}
+                referenceText={ex.text}
+                translation={showRoman && ex.roman ? `${ex.roman} · ${ex.en}` : ex.en}
+                audioUrl={null}
+                audioSlowUrl={null}
+                azureEnabled={azureEnabled}
+                autoPlay
+                continueLabel="Continue"
+                onSkip={skipSpeaking}
+                onDone={() => advance(queue, index, speakOff)}
+              />
+            </div>
           </>
         )}
       </div>
 
-      {/* ── Sticky footer: check / continue / feedback ── */}
+      {/* ── Bottom: check / got it, or the feedback sheet ── */}
       {ex.kind !== "speak" && (
-        <div
-          className={fb ? "dp-sheet" : "dp-glass"}
-          style={{
-            position: "sticky",
-            bottom: 0,
-            zIndex: 30,
-            background: fb ? fb.bg : undefined,
-            borderTop: `1px solid ${c.line2}`,
-            padding: "16px 20px calc(var(--app-safe-bottom, 0px) + 20px)",
-          }}
-        >
-          {fb && feedback ? (
-            <>
-              <div style={{ display: "flex", alignItems: "center", gap: 11, marginBottom: 10 }}>
-                <span style={{ width: 34, height: 34, flex: "none", borderRadius: 9999, background: fb.fg, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <span className="mso mso-fill" style={{ fontSize: 19, color: "#fff" }}>{fb.icon}</span>
-                </span>
-                <span style={{ fontSize: 16, fontWeight: 600, color: fb.fg }}>{fb.title}</span>
-              </div>
-              {feedback.note && (
-                <div style={{ fontSize: 13.5, lineHeight: 1.5, color: c.ink70, marginBottom: 8 }}>{feedback.note}</div>
-              )}
-              {!feedback.correct && feedback.solution && (
-                <div style={{ marginBottom: 12 }}>
-                  <Kicker c={c} color={fb.fg} style={{ marginBottom: 4 }}>Correct answer</Kicker>
-                  <div lang={lang.htmlLang} style={{ fontFamily: lang.font, fontWeight: 700, fontSize: 18, lineHeight: 1.4, color: c.ink }}>{feedback.solution}</div>
-                </div>
-              )}
-              <button type="button" onClick={continueOn} style={{ ...primaryButton(c), background: feedback.correct ? c.gr : c.rd }}>
-                Continue
+        feedback ? (
+          <FeedbackSheet c={c} lang={lang} feedback={feedback} praise={pickPraise(lang.code, index)} onContinue={continueOn} />
+        ) : (
+          <div style={{ position: "sticky", bottom: 0, zIndex: 30, background: c.background, padding: "12px 20px calc(var(--app-safe-bottom, 0px) + 24px)" }}>
+            {ex.kind === "intro" ? (
+              <button type="button" onClick={() => advance(queue, index, speakOff)} className="tap-shrink" style={bigButton(tint.fill, true)}>
+                Got it
               </button>
-            </>
-          ) : ex.kind === "intro" ? (
-            <button type="button" onClick={() => advance(queue, index, speakOff)} style={{ ...primaryButton(c), background: tint.fill }}>
-              Got it
-            </button>
-          ) : ex.kind === "build" || ex.kind === "type" ? (
-            <button type="button" onClick={submit} disabled={!canSubmit} style={{ ...primaryButton(c, { disabled: !canSubmit }), background: canSubmit ? tint.fill : c.sunk }}>
-              Check
-            </button>
-          ) : (
-            <div style={{ fontSize: 13, fontWeight: 600, color: c.ink45, textAlign: "center", padding: "6px 0" }}>
-              {ex.kind === "match" ? `Tap a ${lang.name} word, then its meaning` : "Choose an answer"}
-            </div>
-          )}
-        </div>
+            ) : ex.kind === "match" ? (
+              <div style={{ fontSize: 14, fontWeight: 600, color: c.ink45, textAlign: "center", padding: "16px 0" }}>
+                Tap a {lang.name} word, then its meaning
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={check}
+                disabled={!canCheck}
+                className={canCheck ? "tap-shrink" : undefined}
+                style={canCheck ? bigButton(tint.fill, true) : { ...bigButton(c.fill, false), color: c.ink45, cursor: "not-allowed" }}
+              >
+                Check
+              </button>
+            )}
+          </div>
+        )
       )}
     </>
   );
@@ -347,18 +347,56 @@ function pickPraise(code: string, i: number) {
   return list[i % list.length];
 }
 
-/* ── pieces ── */
+/* ── styles ── */
 
-function roundBtn(c: Palette, size: number): CSSProperties {
+function card(c: Palette): CSSProperties {
+  return { background: c.card, boxShadow: c.shadowSoft, borderRadius: 26 };
+}
+
+export function bigButton(bg: string, edge: boolean): CSSProperties {
   return {
-    width: size, height: size, flex: "none", borderRadius: 9999,
-    border: "none", background: c.fill, cursor: "pointer",
-    display: "flex", alignItems: "center", justifyContent: "center", padding: 0,
+    width: "100%", height: 56, border: "none", borderRadius: 18, cursor: "pointer",
+    background: bg, color: "#fff",
+    fontFamily: font.body, fontWeight: 800, fontSize: 17,
+    boxShadow: edge ? "inset 0 -4px 0 rgba(0,0,0,.2)" : "none",
+    display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+    transition: "background 0.2s, color 0.2s",
   };
 }
 
+/* ── pieces ── */
+
+function TopBar({ c, tint, pct, count, backHref }: { c: Palette; tint: Tint; pct: number; count: string; backHref: string }) {
+  return (
+    <div style={{ position: "sticky", top: 0, zIndex: 30, background: c.background, padding: "calc(var(--app-safe-top, 0px) + 12px) 20px 8px", display: "flex", alignItems: "center", gap: 14 }}>
+      <Link href={backHref} aria-label="Quit lesson" className="tap-shrink" style={{ width: 40, height: 40, flex: "none", borderRadius: 20, background: c.fill, color: c.ink45, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Icon name="close" size={16} strokeWidth={3} />
+      </Link>
+      <div role="progressbar" aria-label="Lesson progress" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} style={{ flex: 1, height: 14, borderRadius: 7, background: c.fill, overflow: "hidden" }}>
+        <div style={{ width: `${Math.max(pct, 4)}%`, height: 14, borderRadius: 7, background: tint.fill, position: "relative", transition: "width 0.4s ease" }}>
+          <div style={{ position: "absolute", left: 8, right: 8, top: 3, height: 4, borderRadius: 2, background: "rgba(255,255,255,.3)" }} />
+        </div>
+      </div>
+      <span style={{ fontFamily: font.body, fontWeight: 800, fontSize: 14, color: c.ink45, flex: "none" }}>{count}</span>
+    </div>
+  );
+}
+
+function Chip({ tint, icon, children }: { tint: Tint; icon: string; children: ReactNode }) {
+  return (
+    <span style={{ alignSelf: "flex-start", marginTop: 8, marginBottom: 8, display: "inline-flex", alignItems: "center", gap: 6, height: 26, padding: "0 10px", borderRadius: 13, background: tint.soft, color: tint.ink, fontSize: 12, fontWeight: 800, letterSpacing: "0.5px", textTransform: "uppercase" }}>
+      <Icon name={icon} size={12} />
+      {children}
+    </span>
+  );
+}
+
+function Title({ children }: { children: ReactNode }) {
+  return <h1 style={{ margin: "8px 0 0", fontFamily: font.body, fontWeight: 800, fontSize: 24, lineHeight: "30px" }}>{children}</h1>;
+}
+
 /** A speaker button; plays once on mount when `autoPlay` is given. */
-function SpeakerButton({ tint, onClick, autoPlay, size = 44 }: { tint: Tint; onClick: () => void; autoPlay?: () => void; size?: number }) {
+function SpeakerButton({ tint, onClick, autoPlay, size = 56 }: { tint: Tint; onClick: () => void; autoPlay?: () => void; size?: number }) {
   const playRef = useRef(autoPlay);
   useEffect(() => {
     const t = setTimeout(() => playRef.current?.(), 250);
@@ -373,11 +411,40 @@ function SpeakerButton({ tint, onClick, autoPlay, size = 44 }: { tint: Tint; onC
       style={{
         width: size, height: size, flex: "none", borderRadius: 9999, border: "none", cursor: "pointer",
         display: "flex", alignItems: "center", justifyContent: "center", padding: 0,
-        background: tint.fill, boxShadow: `0 4px 0 ${tint.deep}`,
+        background: tint.fill, color: "#fff", boxShadow: `0 4px 0 ${tint.deep}`,
       }}
     >
-      <span className="mso mso-fill" style={{ fontSize: size * 0.48, color: "#fff" }}>volume_up</span>
+      <Icon name="speaker" size={Math.round(size * 0.46)} />
     </button>
+  );
+}
+
+function SlowButton({ c, onClick }: { c: Palette; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label="Play slowly" className="tap-shrink" style={{ height: 40, padding: "0 14px", borderRadius: 20, border: "none", background: c.fill, color: c.ink, fontFamily: font.body, fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
+      0.7×
+    </button>
+  );
+}
+
+function WordCard({
+  c, tint, lang, text, roman, sub, voiceOk, say,
+}: {
+  c: Palette; tint: Tint; lang: LanguageDef; text: string; roman?: string; sub?: string;
+  voiceOk: boolean; say: (t: string, slow?: boolean) => void;
+}) {
+  return (
+    <div style={{ ...card(c), marginTop: 16, padding: 22, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+      {voiceOk && (
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+          <SpeakerButton tint={tint} onClick={() => say(text)} autoPlay={() => say(text)} />
+          <SlowButton c={c} onClick={() => say(text, true)} />
+        </div>
+      )}
+      <div lang={lang.htmlLang} style={{ fontFamily: lang.font, fontWeight: 800, fontSize: text.length > 14 ? 32 : 46, lineHeight: 1.18, letterSpacing: lang.script === "latin" ? 0 : 1, color: c.ink }}>{text}</div>
+      {roman && <div style={{ marginTop: 4, fontSize: 15, lineHeight: "20px", color: c.ink45 }}>{roman}</div>}
+      {sub && <div style={{ marginTop: 6, fontSize: 17, color: c.ink70 }}>{sub}</div>}
+    </div>
   );
 }
 
@@ -390,23 +457,12 @@ function IntroCard({
   const w = ex.word;
   return (
     <>
-      <span style={{ alignSelf: "flex-start", fontSize: 12, fontWeight: 800, letterSpacing: "0.05em", textTransform: "uppercase", color: tint.ink, background: tint.soft, borderRadius: 9999, padding: "5px 10px" }}>New word</span>
-      <div style={{ background: c.card, boxShadow: c.shadowSoft, borderRadius: 26, padding: "28px 20px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-        {voiceOk && (
-          <div style={{ display: "flex", gap: 10, marginBottom: 6 }}>
-            <SpeakerButton tint={tint} size={56} onClick={() => say(w.text)} autoPlay={() => say(w.text)} />
-            <button type="button" onClick={() => say(w.text, true)} aria-label="Play slowly" className="tap-shrink" style={{ ...roundBtn(c, 44), alignSelf: "center", fontFamily: font.body, fontWeight: 800, fontSize: 14, color: c.ink }}>
-              0.7×
-            </button>
-          </div>
-        )}
-        <div lang={lang.htmlLang} style={{ fontFamily: lang.font, fontWeight: 800, fontSize: 42, lineHeight: 1.15, color: c.ink }}>{w.text}</div>
-        {showRoman && w.roman && <div style={{ fontSize: 15, color: c.ink45 }}>{w.roman}</div>}
-        <div style={{ fontSize: 17, color: c.ink70 }}>{w.en}</div>
-      </div>
+      <Chip tint={tint} icon="starFill">New word</Chip>
+      <Title>Meet a new word</Title>
+      <WordCard c={c} tint={tint} lang={lang} text={w.text} roman={showRoman ? w.roman : undefined} sub={w.en} voiceOk={voiceOk} say={say} />
       {w.note && (
-        <div style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13, lineHeight: 1.5, color: c.orInk, background: c.orSoft, borderRadius: 12, padding: "10px 12px" }}>
-          <span className="mso" style={{ fontSize: 16, flex: "none", marginTop: 1 }}>lightbulb</span>
+        <div style={{ marginTop: 14, display: "flex", gap: 10, alignItems: "flex-start", fontSize: 14, lineHeight: 1.5, color: c.orInk, background: c.orSoft, borderRadius: 16, padding: "12px 14px" }}>
+          <Icon name="sparkle" size={16} style={{ flex: "none", marginTop: 2 }} />
           <span>{rich(w.note)}</span>
         </div>
       )}
@@ -414,38 +470,76 @@ function IntroCard({
   );
 }
 
-function Options({
-  c, options, answer, chosen, locked, targetFont, targetLang, onPick,
+/** Answer tiles: a 2×2 grid, or one column when an answer is long. */
+function Answers({
+  c, tint, options, answer, chosen, locked, targetFont, targetLang, onPick,
 }: {
-  c: Palette; options: string[]; answer: number; chosen: number | null; locked: boolean;
+  c: Palette; tint: Tint; options: string[]; answer: number; chosen: number | null; locked: boolean;
   /** set when the options are in the target language */
   targetFont?: string; targetLang?: string;
   onPick: (i: number) => void;
 }) {
+  const grid = options.length === 4 && options.every((o) => o.length <= 22);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+    <div role="radiogroup" aria-label="Answers" style={{ marginTop: 20, display: "grid", gridTemplateColumns: grid ? "repeat(2, minmax(0, 1fr))" : "1fr", gap: 12 }}>
       {options.map((o, i) => {
         const state = locked
-          ? i === answer ? "correct" : i === chosen ? "wrong" : "disabled"
-          : "idle";
+          ? i === answer ? "correct" : i === chosen ? "wrong" : "off"
+          : i === chosen ? "on" : "idle";
+        const look = {
+          idle: { border: c.line, bg: c.card, fg: c.ink },
+          on: { border: tint.fill, bg: tint.soft, fg: tint.ink },
+          correct: { border: c.gr, bg: c.grSoft, fg: c.grInk },
+          wrong: { border: c.rd, bg: c.rdSoft, fg: c.rdInk },
+          off: { border: c.line, bg: c.card, fg: c.ink },
+        }[state];
         return (
           <button
             key={i}
             type="button"
+            role="radio"
+            aria-checked={i === chosen}
             disabled={locked}
             onClick={() => onPick(i)}
             className={locked ? undefined : "tap-shrink"}
-            style={optionRow(c, state)}
+            lang={targetLang}
+            style={{
+              minHeight: 72, padding: "10px 12px 14px", borderRadius: 18,
+              border: `2px solid ${look.border}`, background: look.bg, color: look.fg,
+              boxShadow: `inset 0 -4px 0 ${look.border}`, opacity: state === "off" ? 0.5 : 1,
+              fontFamily: targetFont ?? font.body, fontWeight: 700, fontSize: targetFont ? 19 : 16, lineHeight: "21px",
+              cursor: locked ? "default" : "pointer", textAlign: "center",
+            }}
           >
-            <span style={{ width: 26, height: 26, flex: "none", borderRadius: 8, border: `2px solid ${c.line}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, color: c.ink45 }}>
-              {i + 1}
-            </span>
-            <span lang={targetLang} style={{ flex: 1, fontFamily: targetFont ?? font.body, fontWeight: 700, fontSize: targetFont ? 18 : 16, lineHeight: 1.35, color: c.ink }}>{o}</span>
-            {state === "correct" && <span className="mso mso-fill" style={{ fontSize: 19, color: c.gr }}>check_circle</span>}
-            {state === "wrong" && <span className="mso mso-fill" style={{ fontSize: 19, color: c.rd }}>cancel</span>}
+            {o}
           </button>
         );
       })}
+    </div>
+  );
+}
+
+function FeedbackSheet({
+  c, lang, feedback, praise, onContinue,
+}: { c: Palette; lang: LanguageDef; feedback: Feedback; praise: string; onContinue: () => void }) {
+  const ok = feedback.correct;
+  return (
+    <div role="status" className="dp-sheet" style={{ position: "sticky", bottom: 0, zIndex: 30, borderRadius: "30px 30px 0 0", background: ok ? c.grSoft : c.rdSoft, padding: "22px 20px calc(var(--app-safe-bottom, 0px) + 24px)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <span style={{ width: 36, height: 36, flex: "none", borderRadius: 18, background: ok ? c.gr : c.rd, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Icon name={ok ? "check" : "close"} size={ok ? 20 : 18} strokeWidth={3.4} />
+        </span>
+        <span style={{ fontFamily: font.body, fontWeight: 900, fontSize: 22, color: ok ? c.grInk : c.rdInk }}>{ok ? (feedback.note ? "Correct" : praise) : "Not quite"}</span>
+      </div>
+      {feedback.note && <p style={{ margin: "8px 0 0", fontSize: 15, lineHeight: "21px", color: c.ink }}>{feedback.note}</p>}
+      {!ok && feedback.solution && (
+        <p style={{ margin: "8px 0 0", fontSize: 15, lineHeight: "21px", color: c.ink }}>
+          The answer is <span lang={lang.htmlLang} style={{ fontFamily: lang.font, fontWeight: 800 }}>{feedback.solution}</span>. You&apos;ll see it again in a minute.
+        </p>
+      )}
+      <button type="button" onClick={onContinue} className="tap-shrink" style={{ ...bigButton(ok ? c.gr : c.rd, true), marginTop: 16 }}>
+        {ok ? "Continue" : "Got it"}
+      </button>
     </div>
   );
 }
@@ -462,9 +556,10 @@ function tileStyle(c: Palette, used: boolean, family: string): CSSProperties {
 }
 
 function BuildEx({
-  c, lang, ex, picked, locked, onPick, onUnpick,
+  c, tint, lang, ex, picked, locked, onPick, onUnpick,
 }: {
   c: Palette;
+  tint: Tint;
   lang: LanguageDef;
   ex: Extract<Exercise, { kind: "build" }>;
   picked: number[];
@@ -474,12 +569,12 @@ function BuildEx({
 }) {
   return (
     <>
-      <Kicker c={c}>{ex.joiner === "" ? `Spell it in ${lang.name}` : `Write this in ${lang.name}`}</Kicker>
-      <div style={{ fontFamily: font.body, fontWeight: 700, fontSize: 24, lineHeight: 1.3, color: c.ink }}>{ex.en}</div>
+      <Title>{ex.joiner === "" ? `Spell it in ${lang.name}` : `Write this in ${lang.name}`}</Title>
+      <div style={{ ...card(c), marginTop: 16, padding: "18px 20px", fontFamily: font.body, fontWeight: 800, fontSize: 22, lineHeight: 1.3, color: c.ink }}>{ex.en}</div>
       <div
         style={{
-          minHeight: 110, borderTop: `1.5px solid ${c.line}`, borderBottom: `1.5px solid ${c.line}`,
-          padding: "12px 0", display: "flex", flexWrap: "wrap", gap: ex.joiner === "" ? 4 : 8, alignContent: "flex-start",
+          marginTop: 16, minHeight: 72, borderRadius: 18, border: `2px dashed ${picked.length ? tint.fill : c.line}`,
+          padding: 10, display: "flex", flexWrap: "wrap", gap: ex.joiner === "" ? 4 : 8, alignContent: "flex-start",
         }}
         lang={lang.htmlLang}
       >
@@ -489,7 +584,7 @@ function BuildEx({
           </button>
         ))}
       </div>
-      <div lang={lang.htmlLang} style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", paddingTop: 4 }}>
+      <div lang={lang.htmlLang} style={{ marginTop: 18, display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
         {ex.tiles.map((t, i) => {
           const used = picked.includes(i);
           return (
@@ -541,15 +636,15 @@ function TypeEx({
 
   return (
     <>
-      <Kicker c={c}>Type it in {lang.name}</Kicker>
-      <div style={{ fontFamily: font.body, fontWeight: 700, fontSize: 26, lineHeight: 1.25, color: c.ink }}>{ex.en}</div>
+      <Title>Type it in {lang.name}</Title>
+      <div style={{ ...card(c), marginTop: 16, padding: "18px 20px", fontFamily: font.body, fontWeight: 800, fontSize: 22, lineHeight: 1.3, color: c.ink }}>{ex.en}</div>
       <input
         ref={inputRef}
         value={value}
-        disabled={locked}
+        readOnly={locked}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !locked) {
+          if (e.key === "Enter") {
             e.preventDefault();
             onSubmit();
           }
@@ -562,12 +657,12 @@ function TypeEx({
         placeholder={`In ${lang.name}…`}
         aria-label={`Your answer in ${lang.name}`}
         style={{
-          width: "100%", fontFamily: lang.font, fontWeight: 700, fontSize: 21, color: c.ink,
-          background: c.card, border: `2px solid ${c.line}`, borderRadius: 16,
-          padding: "14px 16px", outline: "none",
+          marginTop: 16, width: "100%", fontFamily: lang.font, fontWeight: 700, fontSize: 21, color: c.ink,
+          background: c.card, border: `2px solid ${c.line}`, borderRadius: 18,
+          padding: "15px 16px", outline: "none",
         }}
       />
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+      <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 6 }}>
         {(ACCENTS[lang.code] ?? []).map((ch) => (
           <button
             key={ch}
@@ -590,9 +685,10 @@ function TypeEx({
 }
 
 function MatchEx({
-  c, lang, ex, locked, say, onDone,
+  c, tint, lang, ex, locked, say, onDone,
 }: {
   c: Palette;
+  tint: Tint;
   lang: LanguageDef;
   ex: Extract<Exercise, { kind: "match" }>;
   locked: boolean;
@@ -636,7 +732,13 @@ function MatchEx({
     const isDone = done.has(i);
     const sel = side === "l" ? selL === i : selR === i;
     const isWrong = wrong && (side === "l" ? wrong.l === i : wrong.r === i);
-    const state = isDone ? "correct" : isWrong ? "wrong" : sel ? "selected" : "idle";
+    const look = isDone
+      ? { border: c.gr, bg: c.grSoft }
+      : isWrong
+        ? { border: c.rd, bg: c.rdSoft }
+        : sel
+          ? { border: tint.fill, bg: tint.soft }
+          : { border: c.line, bg: c.card };
     const text = side === "l" ? ex.pairs[i].text : ex.pairs[i].en;
     return (
       <button
@@ -654,18 +756,17 @@ function MatchEx({
           }
         }}
         className={isDone || locked ? undefined : "tap-shrink"}
+        lang={side === "l" ? lang.htmlLang : "en"}
         style={{
-          ...optionRow(c, state),
-          justifyContent: "center",
-          textAlign: "center",
-          minHeight: 58,
-          padding: "10px 8px",
+          minHeight: 60, padding: "10px 8px 13px", borderRadius: 18,
+          border: `2px solid ${look.border}`, background: look.bg, boxShadow: `inset 0 -4px 0 ${look.border}`,
           opacity: isDone ? 0.55 : 1,
-          fontFamily: side === "l" ? lang.font : font.headline,
-          fontWeight: side === "l" ? 700 : 500,
-          fontSize: side === "l" ? 18 : 14,
+          fontFamily: side === "l" ? lang.font : font.body,
+          fontWeight: 700,
+          fontSize: side === "l" ? 18 : 15,
           color: c.ink,
           lineHeight: 1.25,
+          cursor: isDone || locked ? "default" : "pointer",
         }}
       >
         {text}
@@ -675,10 +776,10 @@ function MatchEx({
 
   return (
     <>
-      <Kicker c={c}>Match the pairs</Kicker>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>{left.map((i) => cell("l", i))}</div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>{right.map((i) => cell("r", i))}</div>
+      <Title>Match the pairs</Title>
+      <div style={{ marginTop: 20, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>{left.map((i) => cell("l", i))}</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>{right.map((i) => cell("r", i))}</div>
       </div>
     </>
   );
@@ -707,4 +808,3 @@ export function rich(text: string) {
     ),
   );
 }
-

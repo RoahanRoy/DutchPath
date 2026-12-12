@@ -5,7 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useAppStore } from "@/lib/store";
 import { useTheme, getColors, font } from "@/lib/use-theme";
-import { Screen, primaryButton, secondaryButton } from "@/components/ui/screen";
+import { Screen, primaryButton } from "@/components/ui/screen";
 import { Icon } from "@/components/ui/icon";
 import { ExerciseSession, rich } from "@/components/course/exercise-session";
 import { getAmsterdamDate } from "@/lib/utils";
@@ -30,8 +30,8 @@ interface Props {
   azureEnabled: boolean;
 }
 
-type Phase = "intro" | "session" | "saving" | "done";
-type Summary = { score: number; xp: number; saved: boolean; correct: number; total: number; minutes: number };
+type Phase = "intro" | "session" | "mistakes" | "saving" | "done";
+type Summary = { score: number; xp: number; saved: boolean; correct: number; total: number; minutes: number; seconds: number; missed: Exercise[] };
 
 /** Wall-clock read, kept out of render (only event handlers call it). */
 function nowMs() {
@@ -85,6 +85,8 @@ export function CourseLessonPlayer({ lang, lesson, pool, progress, userId, nextK
 
   const finish = async (results: ExerciseResult[]) => {
     setPhase("saving");
+    const wrongIds = new Set(results.filter((r) => !r.correct).map((r) => r.id));
+    const missed = exercises.filter((e) => wrongIds.has(e.id));
     const correct = results.filter((r) => r.correct).length;
     const total = results.length;
     const score = total > 0 ? Math.round((correct / total) * 100) : 100;
@@ -115,7 +117,7 @@ export function CourseLessonPlayer({ lang, lesson, pool, progress, userId, nextK
     if (progErr) {
       console.error("course progress upsert failed", progErr);
       addToast({ type: "error", title: "Couldn't save your progress", message: "Check your connection and try again." });
-      setSummary({ score, xp: 0, saved: false, correct, total, minutes });
+      setSummary({ score, xp: 0, saved: false, correct, total, minutes, seconds: elapsedSeconds, missed });
       setPhase("done");
       return;
     }
@@ -165,7 +167,7 @@ export function CourseLessonPlayer({ lang, lesson, pool, progress, userId, nextK
       }
     }
 
-    setSummary({ score, xp: xpAwarded, saved: true, correct, total, minutes });
+    setSummary({ score, xp: xpAwarded, saved: true, correct, total, minutes, seconds: elapsedSeconds, missed });
     setPhase("done");
   };
 
@@ -245,7 +247,28 @@ export function CourseLessonPlayer({ lang, lesson, pool, progress, userId, nextK
           backHref={backHref}
           azureEnabled={azureEnabled}
           voiceOk={voiceOk}
+          newWordKeys={lesson.words.map(wordKey)}
           onFinish={(r) => void finish(r)}
+        />
+      </Screen>
+    );
+  }
+
+  /* ═══ Review mistakes: a short replay, nothing saved ═══ */
+  if (phase === "mistakes" && summary) {
+    return (
+      <Screen immersive style={{ minHeight: "100dvh" }}>
+        <ExerciseSession
+          key={`m${run}`}
+          c={c}
+          lang={def}
+          tint={t}
+          showRoman={showRoman}
+          exercises={summary.missed}
+          backHref={backHref}
+          azureEnabled={azureEnabled}
+          voiceOk={voiceOk}
+          onFinish={() => setPhase("done")}
         />
       </Screen>
     );
@@ -261,7 +284,8 @@ export function CourseLessonPlayer({ lang, lesson, pool, progress, userId, nextK
   }
 
   /* ═══ Done ═══ */
-  const mm = Math.floor(summary.minutes);
+  const clock = `${Math.floor(summary.seconds / 60)}:${String(summary.seconds % 60).padStart(2, "0")}`;
+  const nMissed = summary.missed.length;
   return (
     <div data-immersive style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", background: c.background, fontFamily: font.headline, position: "relative", overflow: "hidden" }}>
       <Confetti tint={t.fill} />
@@ -275,18 +299,21 @@ export function CourseLessonPlayer({ lang, lesson, pool, progress, userId, nextK
           {summary.score >= 90 ? "Lesson complete!" : summary.score >= 60 ? "Nicely done!" : "Lesson done!"}
         </h1>
         <p style={{ margin: "4px 0 0", fontSize: 15, color: c.ink45, textAlign: "center" }}>
-          <span lang={def.htmlLang} style={{ fontFamily: def.font }}>{lesson.title}</span> · {def.name}
+          {lesson.title_en} · {def.name} unit {lesson.unit}
         </p>
 
         <div style={{ marginTop: 22, width: "100%", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
           {[
-            { label: "XP earned", value: summary.saved ? `+${summary.xp}` : "—", ink: isDark ? "#FFC94D" : "#8F5A00", line: isDark ? "#7A5600" : "#FFD66B" },
-            { label: "Accuracy", value: `${summary.score}%`, ink: c.gr, line: isDark ? "#1E6B36" : "#A6E3B8" },
-            { label: "Time", value: `${mm} min`, ink: c.co, line: isDark ? "#2B4A99" : "#B9CCFF" },
+            { label: "XP earned", value: summary.saved ? `${summary.xp}` : "—", bolt: summary.saved, ink: isDark ? "#FFC94D" : "#8F5A00", line: isDark ? "#7A5600" : "#FFD66B" },
+            { label: "Accuracy", value: `${summary.score}%`, bolt: false, ink: c.gr, line: isDark ? "#1E6B36" : "#A6E3B8" },
+            { label: "Time", value: clock, bolt: false, ink: c.co, line: isDark ? "#2B4A99" : "#B9CCFF" },
           ].map((s) => (
             <div key={s.label} style={{ padding: "12px 8px", borderRadius: 20, background: c.card, border: `2px solid ${s.line}`, textAlign: "center" }}>
               <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.05em", textTransform: "uppercase", color: s.ink }}>{s.label}</div>
-              <div style={{ marginTop: 4, fontFamily: font.body, fontWeight: 900, fontSize: 24, color: c.ink }}>{s.value}</div>
+              <div style={{ marginTop: 4, fontFamily: font.body, fontWeight: 900, fontSize: 24, color: c.ink, display: "flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
+                {s.bolt && <Icon name="bolt" size={18} color={c.gold} />}
+                {s.value}
+              </div>
             </div>
           ))}
         </div>
@@ -311,7 +338,7 @@ export function CourseLessonPlayer({ lang, lesson, pool, progress, userId, nextK
 
         <div style={{ marginTop: 18, width: "100%" }}>
           <div style={{ fontFamily: font.body, fontWeight: 800, fontSize: 15, color: c.ink45, margin: "0 4px 8px" }}>
-            {lesson.words.length} words in this lesson
+            {lesson.words.length} new words
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {lesson.words.map((w) => (
@@ -327,12 +354,25 @@ export function CourseLessonPlayer({ lang, lesson, pool, progress, userId, nextK
         <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10, paddingBottom: "calc(var(--app-safe-bottom, 0px) + 24px)" }}>
           <Link
             href={nextKey ? `/learn/${lang}/${nextKey}` : backHref}
+            className="tap-shrink"
             style={{ ...primaryButton(c), background: t.fill, display: "block", textAlign: "center", textDecoration: "none" }}
           >
-            {nextKey ? "Next lesson" : "Back to the path"}
+            Continue
           </Link>
-          <button type="button" onClick={() => setPhase("intro")} style={secondaryButton(c)}>
-            Practise again
+          <button
+            type="button"
+            onClick={() => {
+              if (nMissed > 0) {
+                primeSpeech();
+                setRun((r) => r + 1);
+                setPhase("mistakes");
+              } else {
+                setPhase("intro");
+              }
+            }}
+            style={{ height: 44, border: "none", background: "none", cursor: "pointer", fontFamily: font.headline, fontSize: 16, fontWeight: 700, color: c.co }}
+          >
+            {nMissed > 0 ? `Review my ${nMissed} mistake${nMissed === 1 ? "" : "s"}` : "Practise again"}
           </button>
         </div>
       </div>

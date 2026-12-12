@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Palette } from "@/lib/use-theme";
 import { font } from "@/lib/use-theme";
 import { Chip, Kicker, ghostButton, primaryButton, secondaryButton } from "@/components/ui/screen";
@@ -14,6 +14,8 @@ import {
   NORMAL_RATE, SLOW_RATE, speak, stopSpeaking, voiceStatus, warmVoices, type SpeechLang,
 } from "@/lib/speech/voice";
 import { SpeechError, type ItemOutcome, type PronResult, type SpeechErrorCode } from "@/lib/speech/types";
+import { soundsInText } from "@/lib/speech/sounds";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * One "say it" exercise: listen to the native version, say it, get per-word
@@ -130,6 +132,10 @@ export function PronunciationRecorder({
   continueLabel = "Next",
   autoPlay = false,
   lang = "nl-NL",
+  variant = "classic",
+  tint,
+  textFont,
+  onSkip,
   onDone,
 }: {
   c: Palette;
@@ -149,6 +155,14 @@ export function PronunciationRecorder({
   autoPlay?: boolean;
   /** the language being spoken; Dutch unless the Spanish track says otherwise */
   lang?: SpeechLang;
+  /** "card": the course lesson layout (sentence card, score card, bottom bar) */
+  variant?: "classic" | "card";
+  /** the path's colours, for the card layout */
+  tint?: { fill: string; deep: string; soft: string; ink: string };
+  /** font for the sentence in the card layout */
+  textFont?: string;
+  /** card layout: "Can't speak now? Skip for 15 min" */
+  onSkip?: () => void;
   onDone: (outcome: ItemOutcome) => void;
 }) {
   const MESSAGES = messagesFor(langName(lang));
@@ -403,6 +417,184 @@ export function PronunciationRecorder({
   const offReason = phase === "idle" && !message && tries === 0 && !(azureEnabled && !scoringBlocked())
     ? browserRecognitionBlockedReason()
     : null;
+
+  if (variant === "card") {
+    const t = tint ?? { fill: c.coFill, deep: c.coInk, soft: c.coSoft, ink: c.coInk };
+    const scored = last ? last.words.filter((w) => w.errorType !== "Insertion") : [];
+    const clear = scored.filter((w) => w.accuracy >= 80).length;
+    const tip = phase === "result" && last ? trickyTip(lang, referenceText, last) : null;
+    const pill = (active: boolean) => ({
+      height: 40, padding: "0 14px", borderRadius: 20, border: "none", cursor: "pointer",
+      display: "inline-flex", alignItems: "center", gap: 7,
+      fontFamily: font.body, fontWeight: 800, fontSize: 15,
+      background: active ? t.fill : c.fill, color: active ? "#fff" : c.ink,
+    });
+    const big = (bg: string, edge = true) => ({
+      flex: 1, height: 56, border: "none", borderRadius: 18, cursor: "pointer",
+      background: bg, color: "#fff", fontFamily: font.body, fontWeight: 800, fontSize: 17,
+      boxShadow: edge ? "inset 0 -4px 0 rgba(0,0,0,.2)" : "none",
+      display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+    });
+    const after = phase === "result" || phase === "selfcheck";
+
+    return (
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 14 }}>
+        {/* ── The sentence ── */}
+        <div style={{ background: c.card, boxShadow: c.shadowSoft, borderRadius: 26, padding: 20 }}>
+          {phase === "result" && last ? (
+            <CardWords c={c} referenceText={referenceText} result={last} family={textFont ?? font.body} />
+          ) : showText ? (
+            <div style={{ fontFamily: textFont ?? font.body, fontWeight: 800, fontSize: 28, lineHeight: "38px", color: c.ink }}>{referenceText}</div>
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, fontWeight: 700, color: c.ink45, padding: "8px 0" }}>
+              <Icon name="sparkle" size={18} /> Say it from memory
+            </div>
+          )}
+          {translation && showText && <div style={{ marginTop: 8, fontSize: 15, lineHeight: "20px", color: c.ink45 }}>{translation}</div>}
+          <div style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 8 }}>
+            {hasNative && (
+              <>
+                <button type="button" onClick={() => play("native")} className="tap-shrink" style={{ ...pill(playing === "native"), background: playing === "native" ? t.fill : t.soft, color: playing === "native" ? "#fff" : t.ink }}>
+                  <Icon name="speaker" size={16} /> {playing === "native" ? "Stop" : "Listen"}
+                </button>
+                <button type="button" onClick={() => play("slow")} aria-label="Play slowly" className="tap-shrink" style={pill(playing === "slow")}>0.7×</button>
+              </>
+            )}
+            <div style={{ flex: 1 }} />
+            {mineUrl && (
+              <button type="button" onClick={() => play("mine")} className="tap-shrink" style={pill(playing === "mine")}>
+                <Icon name="play" size={14} /> {playing === "mine" ? "Stop" : "My try"}
+              </button>
+            )}
+          </div>
+          {!hasNative && (
+            <div style={{ marginTop: 10, fontSize: 12.5, color: c.ink45 }}>
+              This device has no {langName(lang)} voice installed, so there&apos;s no audio to listen to.
+            </div>
+          )}
+        </div>
+
+        {/* ── Consent (first use of each engine) ── */}
+        {phase === "consent" && (
+          <div className="fm-fade-up" style={{ background: c.card, boxShadow: c.shadowSoft, borderRadius: 22, padding: 18 }}>
+            <div style={{ fontFamily: font.body, fontWeight: 800, fontSize: 17, marginBottom: 6 }}>Before you start</div>
+            <div style={{ fontSize: 14, lineHeight: 1.5, color: c.ink70 }}>{CONSENT_TEXT[consentFor]}</div>
+            <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+              <button type="button" onClick={() => { writeConsent(consentFor); void start(); }} className="tap-shrink" style={{ ...big(t.fill), height: 48, fontSize: 15 }}>
+                OK, let&apos;s go
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  blockScoring("unconfigured");
+                  blockBrowserRecognition("unconfigured");
+                  setPhase("idle");
+                  setMessage("Feedback is off. You'll compare your recording with the native one.");
+                }}
+                className="tap-shrink"
+                style={{ ...big(c.fill, false), height: 48, fontSize: 15, color: c.ink }}
+              >
+                Compare by ear
+              </button>
+            </div>
+          </div>
+        )}
+
+        {offReason && offReason !== "unconfigured" && (
+          <div style={{ fontSize: 13, color: c.ink45, textAlign: "center" }}>
+            {offReason === "speech_service"
+              ? "Word feedback isn't available in this browser (try Chrome, Edge or Safari). Compare by ear."
+              : "Word feedback is off on this page. Compare by ear."}
+          </div>
+        )}
+
+        {message && phase !== "consent" && (
+          <div style={{ fontSize: 13.5, lineHeight: 1.45, color: c.ink70, background: c.fill, borderRadius: 14, padding: "10px 12px", textAlign: "center" }}>{message}</div>
+        )}
+
+        {/* ── Score ── */}
+        {phase === "result" && last && (
+          <div className="fm-fade-up" style={{ background: c.card, boxShadow: c.shadowSoft, borderRadius: 22, padding: 16 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <ScoreRing c={c} score={last.pron} size={56} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontFamily: font.body, fontWeight: 800, fontSize: 17 }}>
+                  {cardVerdict(last.pron)} {clear} of {scored.length} words clear
+                </div>
+                <div style={{ marginTop: 4, display: "flex", gap: 12, fontSize: 12.5, fontWeight: 600, color: c.ink45 }}>
+                  <Legend color={c.gr} label="Clear" />
+                  {last.engine === "azure" && <Legend color={c.or} label="Almost" />}
+                  <Legend color={c.rd} label="Again" />
+                </div>
+              </div>
+            </div>
+            {last.engine === "browser" && last.pron < 100 && last.recognized && (
+              <div style={{ marginTop: 12, fontSize: 13, color: c.ink70 }}>
+                Heard: <span style={{ color: c.ink, fontWeight: 600 }}>&ldquo;{last.recognized}&rdquo;</span>
+              </div>
+            )}
+            {tip && (
+              <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${c.line2}`, display: "flex", gap: 12, alignItems: "flex-start" }}>
+                <span style={{ minWidth: 40, height: 40, padding: "0 6px", flex: "none", borderRadius: 12, background: t.soft, color: t.ink, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: font.body, fontWeight: 900, fontSize: 18 }}>{tip.label}</span>
+                <div style={{ fontSize: 14, lineHeight: "20px", color: c.ink }}>
+                  <strong>Tricky sound.</strong> {tip.text}
+                </div>
+              </div>
+            )}
+            {best && best !== last && <div style={{ marginTop: 10, fontSize: 12, color: c.ink45 }}>Best so far: {best.pron}</div>}
+          </div>
+        )}
+
+        {phase === "selfcheck" && (
+          <div className="fm-fade-up" style={{ fontSize: 14, lineHeight: 1.5, color: c.ink70, textAlign: "center" }}>
+            {mineUrl ? "Play your try, then Listen. How close is it?" : "Listen, then say it along with the native version."}
+          </div>
+        )}
+
+        <div style={{ flex: 1 }} />
+
+        {/* ── Bottom bar ── */}
+        {phase !== "consent" && (
+          <div style={{ position: "sticky", bottom: 0, background: c.background, margin: "0 -20px", padding: "10px 20px calc(var(--app-safe-bottom, 0px) + 24px)" }}>
+            {onSkip && (
+              <button type="button" onClick={onSkip} style={{ display: "block", margin: "0 auto 14px", background: "none", border: "none", cursor: "pointer", fontSize: 15, fontWeight: 700, color: c.co }}>
+                Can&apos;t speak now? Skip for 15 min
+              </button>
+            )}
+            {after ? (
+              <div style={{ display: "flex", gap: 12 }}>
+                <button type="button" onClick={retry} aria-label="Try again" className="tap-shrink" style={{ width: 56, height: 56, flex: "none", borderRadius: 18, border: `2px solid ${c.line}`, background: c.card, color: t.fill, boxShadow: `inset 0 -4px 0 ${c.line}`, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Icon name="mic" size={22} />
+                </button>
+                {phase === "result" && !canContinue ? (
+                  <button type="button" onClick={finishScored} className="tap-shrink" style={{ ...big(c.fill, false), color: c.ink }}>Skip</button>
+                ) : (
+                  <button type="button" onClick={phase === "result" ? finishScored : finishUnscored} className="tap-shrink" style={big(t.fill)}>{continueLabel}</button>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={listeningNow ? stop : start}
+                disabled={busy}
+                aria-label={listeningNow ? "Stop recording" : "Start recording"}
+                className={listeningNow ? "dp-glow" : "tap-shrink"}
+                style={{ ...big(listeningNow ? c.rd : t.fill, !busy), width: "100%", opacity: busy ? 0.7 : 1, cursor: busy ? "wait" : "pointer" }}
+              >
+                {listeningNow ? (
+                  <><span style={{ width: 14, height: 14, borderRadius: 3, background: "#fff" }} /> Stop</>
+                ) : busy ? (
+                  phase === "scoring" ? "Checking…" : "Getting ready…"
+                ) : (
+                  <><Icon name="mic" size={20} /> {tries > 0 ? "Try again" : "Tap and speak"}</>
+                )}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -683,6 +875,93 @@ function ScoredWords({ c, referenceText, result }: { c: Palette; referenceText: 
         );
       })}
       {scored.length === 0 && <span style={{ color: c.ink45 }}>{referenceText}</span>}
+    </div>
+  );
+}
+
+function Legend({ color, label }: { color: string; label: string }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+      <span style={{ width: 8, height: 8, borderRadius: 4, background: color }} />
+      {label}
+    </span>
+  );
+}
+
+function cardVerdict(score: number): string {
+  if (score >= 90) return "Great!";
+  if (score >= 70) return "Good!";
+  if (score >= 50) return "Getting there.";
+  return "Let's try again.";
+}
+
+/** Coaching for Dutch sounds an English speaker finds hard. */
+const DUTCH_TIPS: Record<string, string> = {
+  g: "is a throaty breath, like the ch in Scottish \u201cloch\u201d.",
+  sch: "is an s followed by that throaty ch: s-ch, never \u201csk\u201d.",
+  ui: "has no English match: start from \u201cow\u201d and round your lips.",
+  ij: "sounds close to the \u201cay\u201d in \u201cday\u201d, opened a little wider.",
+  eu: "is like the u in \u201cfur\u201d, with rounded lips.",
+  uu: "is an \u201cee\u201d said with tightly rounded lips.",
+  oe: "is the \u201coo\u201d in \u201cfood\u201d.",
+  ou: "sounds like the \u201cow\u201d in \u201chow\u201d.",
+  w: "is softer than in English: let your lower lip just touch your teeth.",
+};
+const TIP_ORDER = ["sch", "g", "ui", "ij", "eu", "uu", "oe", "ou", "w"];
+const TIP_LABEL: Record<string, string> = { sch: "sch", g: "g", ui: "ui", ij: "ij", eu: "eu", uu: "uu", oe: "oe", ou: "ou", w: "w" };
+
+/** A tip for the first unclear word that holds a tricky sound (Dutch only). */
+function trickyTip(lang: SpeechLang, referenceText: string, result: PronResult): { label: string; text: ReactNode } | null {
+  if (!lang.startsWith("nl")) return null;
+  const tokens = referenceText.split(/\s+/).filter(Boolean);
+  const scored = result.words.filter((w) => w.errorType !== "Insertion");
+  const aligned = scored.length === tokens.length;
+  for (let i = 0; i < scored.length; i++) {
+    if (scored[i].accuracy >= 80) continue;
+    const word = (aligned ? tokens[i] : scored[i].word).replace(/[.,!?;:\u201c\u201d"']/g, "");
+    const tags = soundsInText(word);
+    const tag = TIP_ORDER.find((k) => tags.includes(k));
+    if (tag) {
+      const spelled = tag === "g" && !/g/i.test(word) ? "ch" : tag;
+      return { label: TIP_LABEL[tag], text: <>The <strong>{spelled}</strong> in <em>{word}</em> {DUTCH_TIPS[tag]}</> };
+    }
+  }
+  return null;
+}
+
+/** Card layout: each word underlined in its score colour; unclear words tinted too. */
+function CardWords({ c, referenceText, result, family }: { c: Palette; referenceText: string; result: PronResult; family: string }) {
+  const tokens = referenceText.split(/\s+/).filter(Boolean);
+  const scored = result.words.filter((w) => w.errorType !== "Insertion");
+  const aligned = scored.length === tokens.length;
+  const display = aligned ? tokens : scored.map((w) => w.word);
+  if (scored.length === 0) {
+    return <div style={{ fontFamily: family, fontWeight: 800, fontSize: 28, lineHeight: "38px", color: c.ink }}>{referenceText}</div>;
+  }
+  return (
+    <div style={{ fontFamily: family, fontWeight: 800, fontSize: 28, lineHeight: "40px" }}>
+      {scored.map((w, i) => {
+        const omitted = w.errorType === "Omission";
+        const tone = omitted ? { fg: c.rd } : scoreTone(c, w.accuracy);
+        const good = !omitted && w.accuracy >= 80;
+        return (
+          <span key={i}>
+            <span
+              title={omitted ? "Not heard" : result.engine === "browser" ? (w.accuracy === 100 ? "Understood" : "Not understood") : `${w.accuracy}`}
+              style={{
+                color: good ? c.ink : tone.fg,
+                textDecorationLine: "underline",
+                textDecorationColor: tone.fg,
+                textDecorationThickness: 3,
+                textUnderlineOffset: 7,
+              }}
+            >
+              {display[i]}
+            </span>
+            {i < scored.length - 1 ? " " : ""}
+          </span>
+        );
+      })}
     </div>
   );
 }
