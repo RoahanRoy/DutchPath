@@ -266,6 +266,9 @@ function buildPhrase(p: CoursePhrase, lessonPhrases: CoursePhrase[], x: Ctx): Ex
  * round, then the phrases built from tiles, mixed with listening, typing (or
  * spelling) and speaking.
  */
+/** Most items in a lesson (a wrong answer still comes back at the end). */
+export const LESSON_MAX = 14;
+
 export function buildLessonExercises(
   lesson: CourseLesson,
   pool: Pool,
@@ -277,10 +280,15 @@ export function buildLessonExercises(
   const out: Exercise[] = [];
   const words = lesson.words;
 
-  // 1. Meet each word, then recognise it straight away.
+  // 1. Meet each word; every second word (third or fourth in a long lesson),
+  //    recognise one of the group just met.
+  const every = words.length > 8 ? 4 : words.length > 6 ? 3 : 2;
   words.forEach((w, i) => {
     out.push({ kind: "intro", id: x.ids.next("intro"), word: w });
-    out.push(chooseWord(w, i % 2 === 0 ? "target" : "en", words, x));
+    if (i % every === every - 1) {
+      const pick = words[i - Math.floor(rng() * every)];
+      out.push(chooseWord(pick, (i + 1) % (every * 2) === every ? "target" : "en", words, x));
+    }
   });
 
   // 2. Match up to five of them.
@@ -292,42 +300,51 @@ export function buildLessonExercises(
     });
   }
 
-  // 3. Everything else, mixed.
-  const rest: Exercise[] = [];
-  for (const p of lesson.phrases) rest.push(buildPhrase(p, lesson.phrases, x));
+  // 3. Practice, best first, until the lesson holds LESSON_MAX items. Each
+  //    skill (build, listen, speak, read, write) gets a turn before any repeats.
+  const room = Math.max(2, LESSON_MAX - out.length);
   const shuffledWords = shuffle(words, rng);
-  for (const w of shuffledWords.slice(0, 2)) rest.push(produceWord(w, words, x));
-  if (opts.listen) {
-    for (const w of shuffledWords.slice(2, 4)) rest.push(listenWord(w, words, x));
+  const phrases = shuffle(lesson.phrases, rng);
+  const candidates: (() => Exercise | null)[] = [
+    () => (phrases[0] ? buildPhrase(phrases[0], lesson.phrases, x) : null),
+    () => (opts.listen && shuffledWords[0] ? listenWord(shuffledWords[0], words, x) : null),
+    () => {
+      const sp = phrases[1] ?? phrases[0] ?? shuffledWords[0];
+      return opts.speak && sp ? { kind: "speak", id: x.ids.next("speak"), text: sp.text, en: sp.en, roman: sp.roman } : null;
+    },
+    () => (shuffledWords[1] ? produceWord(shuffledWords[1], words, x) : null),
+    () => {
+      const ph = phrases[2] ?? phrases[0];
+      if (!ph) return null;
+      return {
+        kind: "choose",
+        id: x.ids.next("choose"),
+        from: "target",
+        prompt: ph.text,
+        roman: ph.roman,
+        ...options(
+          ph.en,
+          lesson.phrases.filter((o) => o !== ph).map((o) => o.en),
+          pool.phrases.filter((o) => o !== ph).map((o) => o.en),
+          rng,
+          rules,
+        ),
+      };
+    },
+    () => (phrases[1] ? buildPhrase(phrases[1], lesson.phrases, x) : null),
+    () => (opts.listen && shuffledWords[2] ? listenWord(shuffledWords[2], words, x) : null),
+    () => (shuffledWords[3] ? produceWord(shuffledWords[3], words, x) : null),
+  ];
+  const picked: Exercise[] = [];
+  for (const make of candidates) {
+    if (picked.length >= room) break;
+    const e = make();
+    if (e) picked.push(e);
   }
-  // A whole phrase to understand.
-  const p = lesson.phrases[Math.floor(rng() * lesson.phrases.length)];
-  if (p) {
-    rest.push({
-      kind: "choose",
-      id: x.ids.next("choose"),
-      from: "target",
-      prompt: p.text,
-      roman: p.roman,
-      ...options(
-        p.en,
-        lesson.phrases.filter((o) => o !== p).map((o) => o.en),
-        pool.phrases.filter((o) => o !== p).map((o) => o.en),
-        rng,
-        rules,
-      ),
-    });
-  }
-  const mixed = shuffle(rest, rng);
-
-  // Speaking goes in the second half, after the learner has heard the phrases.
-  if (opts.speak) {
-    const spoken = shuffle(lesson.phrases.length ? lesson.phrases : words, rng).slice(0, 2);
-    spoken.forEach((sp, i) => {
-      const at = Math.min(mixed.length, Math.floor(mixed.length / 2) + 1 + i * 3);
-      mixed.splice(at, 0, { kind: "speak", id: x.ids.next("speak"), text: sp.text, en: sp.en, roman: sp.roman });
-    });
-  }
+  // Mixed, but speaking stays out of the first slot: hear before you say.
+  const mixed = shuffle(picked, rng);
+  const firstSpeak = mixed.findIndex((e) => e.kind === "speak");
+  if (firstSpeak === 0 && mixed.length > 1) [mixed[0], mixed[1]] = [mixed[1], mixed[0]];
 
   return [...out, ...mixed];
 }
