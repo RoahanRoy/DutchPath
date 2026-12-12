@@ -65,6 +65,7 @@ export function ExerciseSession({
   azureEnabled,
   voiceOk,
   newWordKeys,
+  retries = MAX_RETRIES,
   onFinish,
 }: {
   c: Palette;
@@ -79,6 +80,8 @@ export function ExerciseSession({
   voiceOk: boolean;
   /** word keys introduced by this lesson: their questions carry a "New word" chip */
   newWordKeys?: string[];
+  /** how often a wrong answer comes back at the end (a test passes 0) */
+  retries?: number;
   onFinish: (results: ExerciseResult[]) => void;
 }) {
   // Sessions start from a tap, so this initialiser runs in the browser.
@@ -145,7 +148,7 @@ export function ExerciseSession({
   const continueOn = () => {
     if (!ex) return;
     let q = queue;
-    if (feedback && !feedback.correct && (retriesRef.current[ex.id] ?? 0) < MAX_RETRIES) {
+    if (feedback && !feedback.correct && (retriesRef.current[ex.id] ?? 0) < retries) {
       retriesRef.current[ex.id] = (retriesRef.current[ex.id] ?? 0) + 1;
       q = [...queue, ex];
       setQueue(q);

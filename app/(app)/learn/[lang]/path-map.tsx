@@ -141,6 +141,19 @@ export function PathMap({
               )}
             </div>
 
+            {current && u.lessons.some((l) => l.key === current.key) && (
+              <div style={{ padding: "12px 20px 0", display: "flex", justifyContent: "center" }}>
+                <Link
+                  href={`/learn/${lang}/test/${u.n}`}
+                  className="tap-shrink"
+                  style={{ height: 36, padding: "0 14px", borderRadius: 18, background: t.soft, color: t.ink, display: "inline-flex", alignItems: "center", gap: 6, fontFamily: font.body, fontWeight: 800, fontSize: 14, textDecoration: "none" }}
+                >
+                  <Icon name="bolt" size={15} />
+                  Too easy? Test out
+                </Link>
+              </div>
+            )}
+
             <ol aria-label="Lessons" style={{ position: "relative", height, listStyle: "none", margin: 0, padding: 0 }}>
               {u.lessons.map((l, i) => {
                 const off = OFFSETS[i % OFFSETS.length];

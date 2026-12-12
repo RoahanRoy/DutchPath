@@ -414,3 +414,52 @@ export function buildDrillExercises(
   }
   return shuffle(out, rng);
 }
+
+/** Questions in a unit test-out, and how many must be right first time. */
+export const UNIT_TEST_SIZE = 10;
+export const UNIT_TEST_PASS = 8;
+
+/**
+ * "Too easy? Test out": ten questions on a whole unit's words and phrases,
+ * no new-word cards and no speaking. Passing (8 of 10 right first time)
+ * skips the rest of the unit.
+ */
+export function buildUnitTest(
+  unitLessons: CourseLesson[],
+  pool: Pool,
+  rules: Rules,
+  opts: { listen: boolean },
+  rng: Rng = Math.random,
+): Exercise[] {
+  const x: Ctx = { rules, pool, rng, ids: new Ids() };
+  const words = shuffle(unitLessons.flatMap((l) => l.words), rng);
+  const phrases = shuffle(unitLessons.flatMap((l) => l.phrases), rng);
+  const out: Exercise[] = [];
+  const plan: (() => Exercise | null)[] = [
+    () => (words[0] ? chooseWord(words[0], "target", words, x) : null),
+    () => (phrases[0] ? buildPhrase(phrases[0], phrases, x) : null),
+    () => (words[1] ? (opts.listen ? listenWord(words[1], words, x) : chooseWord(words[1], "en", words, x)) : null),
+    () => (words[2] ? produceWord(words[2], words, x) : null),
+    () => (words[3] ? chooseWord(words[3], "en", words, x) : null),
+    () => {
+      const ph = phrases[1];
+      if (!ph) return null;
+      return {
+        kind: "choose", id: x.ids.next("choose"), from: "target", prompt: ph.text, roman: ph.roman,
+        ...options(ph.en, phrases.filter((o) => o !== ph).map((o) => o.en), pool.phrases.filter((o) => o !== ph).map((o) => o.en), rng, rules),
+      };
+    },
+    () => (words[4] ? chooseWord(words[4], "target", words, x) : null),
+    () => (phrases[2] ? buildPhrase(phrases[2], phrases, x) : null),
+    () => (words[5] ? produceWord(words[5], words, x) : null),
+    () => (words[6] ? (opts.listen ? listenWord(words[6], words, x) : chooseWord(words[6], "target", words, x)) : null),
+    () => (words[7] ? chooseWord(words[7], "en", words, x) : null),
+    () => (phrases[3] ? buildPhrase(phrases[3], phrases, x) : null),
+  ];
+  for (const make of plan) {
+    if (out.length >= UNIT_TEST_SIZE) break;
+    const e = make();
+    if (e) out.push(e);
+  }
+  return shuffle(out, rng);
+}
