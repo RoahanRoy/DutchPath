@@ -25,22 +25,37 @@ function readStored(): string | null {
   }
 }
 
+/** The theme the saved choice (or, with none, the OS) asks for. */
+function wantDark(): boolean {
+  const stored = readStored();
+  return stored === "dark" || (!stored && window.matchMedia("(prefers-color-scheme: dark)").matches);
+}
+
 function subscribe(onChange: () => void) {
   const root = document.documentElement;
-  const observer = new MutationObserver(onChange);
+  // Keeps <html class="dark"> in step with the saved choice. If React ever
+  // re-renders <html> (a hydration recovery does), it rewrites the class list
+  // and drops `dark`; this puts it back. A real switch always saves first
+  // (applyMode), so it never fights one.
+  const sync = () => {
+    const want = wantDark();
+    if (root.classList.contains("dark") !== want) root.classList.toggle("dark", want);
+  };
+  const observer = new MutationObserver(() => {
+    sync();
+    onChange();
+  });
   observer.observe(root, { attributes: true, attributeFilter: ["class"] });
 
   // With no saved choice the app follows the OS, including a change made
   // while the app is open.
   const media = window.matchMedia("(prefers-color-scheme: dark)");
-  const onSystem = () => {
-    if (!readStored()) root.classList.toggle("dark", media.matches);
-  };
-  media.addEventListener("change", onSystem);
+  media.addEventListener("change", sync);
+  sync();
 
   return () => {
     observer.disconnect();
-    media.removeEventListener("change", onSystem);
+    media.removeEventListener("change", sync);
   };
 }
 
@@ -51,16 +66,47 @@ export function useTheme() {
   const isDark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const toggle = useCallback(() => {
-    const next = !document.documentElement.classList.contains("dark");
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("theme", next ? "dark" : "light");
-    } catch {
-      // The toggle still applies for this page view.
-    }
+    applyMode(document.documentElement.classList.contains("dark") ? "light" : "dark");
   }, []);
 
   return { isDark, toggle };
+}
+
+/* ── Appearance: Light / Dark / Auto (follow the system) ── */
+
+export type ThemeMode = "light" | "dark" | "auto";
+
+const modeListeners = new Set<() => void>();
+
+function readMode(): ThemeMode {
+  const s = readStored();
+  return s === "dark" || s === "light" ? s : "auto";
+}
+
+function applyMode(mode: ThemeMode) {
+  try {
+    if (mode === "auto") localStorage.removeItem("theme");
+    else localStorage.setItem("theme", mode);
+  } catch {
+    // Still applies for this page view.
+  }
+  const dark = mode === "dark" || (mode === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.classList.toggle("dark", dark);
+  modeListeners.forEach((l) => l());
+}
+
+function subscribeMode(onChange: () => void) {
+  modeListeners.add(onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    modeListeners.delete(onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+export function useThemeMode() {
+  const mode = useSyncExternalStore<ThemeMode>(subscribeMode, readMode, () => "auto");
+  return { mode, setMode: applyMode };
 }
 
 /* ───────────────────────────────────────────────────────────────
