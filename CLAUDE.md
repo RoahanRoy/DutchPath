@@ -87,7 +87,8 @@ Uniquely, KNM has no database tables — its ~40-question bank and two mock exam
 ## UI conventions
 
 - **Styling is inline `style={{}}` objects driven by `getColors(isDark)` from [lib/use-theme.ts](lib/use-theme.ts)**, not Tailwind utility classes — Tailwind is loaded but used only for a few layout/responsive escapes (`md:hidden`, spacing). Each page declares its own local `const font = { headline: "'Plus Jakarta Sans'…", body: "'Noto Serif'…" }`. Colour tokens are duplicated as CSS variables in [app/globals.css](app/globals.css) for the light/dark `:root`/`.dark` blocks; keep the two in sync. [DESIGN.md](DESIGN.md) is the full MD3-derived design system.
-- Dark mode is a `dark` class on `<html>`, set pre-paint by an inline script in [app/layout.tsx](app/layout.tsx) and persisted to `localStorage`.
+- Dark mode is a `dark` class on `<html>`, set pre-paint by an inline script in [app/layout.tsx](app/layout.tsx) and persisted to `localStorage` (`theme` = `light` | `dark`, absent = Auto). `useTheme()` reads that class through one shared `useSyncExternalStore` subscription, so mounted chrome (top bar, tab bar) follows a switch at once; `useThemeMode()` drives the Light / Dark / Auto control on You. Never keep theme in component state.
+- `html, body` use `overflow-x: clip`, not `hidden`: `hidden` makes `<body>` a scroll container and silently breaks every `position: sticky` bar.
 - Icons are the self-hosted **Material Symbols** font (`<span className="mso">icon_name</span>`), subset into `public/fonts/`. `lucide-react` is present but used in one place only — prefer `mso`.
   - **Any icon name the shipped subset doesn't contain renders as its literal name** (e.g. "graphic_eq" as text).
   - After adding an icon, run `python3 scripts/subset-material-symbols.py` (needs `fonttools brotli`). It rebuilds the subset from `scripts/assets/`, then stamps `?v=<content hash>` onto the font URL in `app/globals.css` and `app/layout.tsx`.
@@ -100,7 +101,7 @@ Uniquely, KNM has no database tables — its ~40-question bank and two mock exam
 
 ## UI Language
 
-The profile page UI must be entirely in English. The app teaches Dutch, but all interface labels, buttons, section headers, and status text should be English. (The desktop `TopNav` is still Dutch-labelled; the mobile nav is English.)
+The profile page UI must be entirely in English. The app teaches Dutch, but all interface labels, buttons, section headers, and status text should be English. Both navs (desktop `TopNav`, mobile tab bar) are English and share `TABS` / `ownerFor` from `components/nav/mobile-nav.tsx`.
 
 Achievement titles come from the Supabase `achievements` table (stored in Dutch). The `ACHIEVEMENT_TITLES` map in [app/(app)/profile/profile-client.tsx](app/(app)/profile/profile-client.tsx) translates them by `key` — update this map if new achievements are added.
 

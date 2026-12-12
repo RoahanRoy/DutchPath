@@ -13,7 +13,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
  * maps every route onto the tab that owns it, so a screen opened from a hub
  * still lights the right tab.
  */
-const TABS: { id: string; href: string; icon: IconName; iconOn: IconName; label: string }[] = [
+export const TABS: { id: string; href: string; icon: IconName; iconOn: IconName; label: string }[] = [
   { id: "home", href: "/dashboard", icon: "home", iconOn: "homeFill", label: "Today" },
   { id: "learn", href: "/learn", icon: "route", iconOn: "route", label: "Learn" },
   { id: "practice", href: "/practice", icon: "dumbbell", iconOn: "dumbbell", label: "Practice" },
@@ -40,7 +40,7 @@ const TAB_OWNER: [string, string][] = [
   ["/paths", "profile"],
 ];
 
-function ownerFor(pathname: string): string | null {
+export function ownerFor(pathname: string): string | null {
   let best: string | null = null;
   let bestLen = 0;
   for (const [prefix, id] of TAB_OWNER) {
