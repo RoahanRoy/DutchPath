@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAppStore } from "@/lib/store";
 import { getInitials, getDaysUntilExam } from "@/lib/utils";
 import { useTheme, useThemeMode, getColors, font } from "@/lib/use-theme";
+import { useSoundsOn } from "@/lib/sfx";
 import { Screen, ProgressBar, screenTopPad } from "@/components/ui/screen";
 import Link from "next/link";
 import { PathBadge, type PathChip } from "@/components/course/path-chrome";
@@ -122,6 +123,7 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
   const router = useRouter();
   const { isDark } = useTheme();
   const { mode, setMode } = useThemeMode();
+  const { on: soundsOn, setOn: setSoundsOn } = useSoundsOn();
   const c = getColors(isDark);
   const setProfile = useAppStore((s) => s.setProfile);
   const [currentLevel, setCurrentLevel] = useState<"A2" | "B1" | "B2">(
@@ -326,6 +328,19 @@ export function ProfileClient({ profile, activity, achievements, userId, avgScor
                   );
                 })}
               </div>
+            </div>
+            <div style={{ minHeight: 50, padding: "0 16px", display: "flex", alignItems: "center", gap: 12, borderTop: `0.5px solid ${c.line}` }}>
+              <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>Sounds</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={soundsOn}
+                aria-label="Answer sounds"
+                onClick={() => setSoundsOn(!soundsOn)}
+                style={{ position: "relative", width: 51, height: 31, flex: "none", borderRadius: 16, border: "none", padding: 0, cursor: "pointer", background: soundsOn ? c.gr : c.fill, transition: "background 0.2s" }}
+              >
+                <span style={{ position: "absolute", top: 2, left: soundsOn ? 22 : 2, width: 27, height: 27, borderRadius: 14, background: "#fff", boxShadow: "0 2px 4px rgba(0,0,0,.2)", transition: "left 0.2s" }} />
+              </button>
             </div>
             <label style={{ position: "relative", minHeight: 50, padding: "0 16px", display: "flex", alignItems: "center", gap: 8, borderTop: `0.5px solid ${c.line}`, cursor: "pointer" }}>
               <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>Daily goal</span>

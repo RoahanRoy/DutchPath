@@ -8,6 +8,7 @@ import { PronunciationRecorder } from "@/components/speaking/pronunciation-recor
 import { NORMAL_RATE, SLOW_RATE, speak, stopSpeaking, type SpeechLang } from "@/lib/speech/voice";
 import { GRADED, checkBuild, checkTyped, type Exercise, type ExerciseResult } from "@/lib/courses/exercises";
 import type { LanguageDef } from "@/lib/languages";
+import { playCorrect, playWrong, primeSounds } from "@/lib/sfx";
 
 /**
  * Runs one course session (a lesson or a review) in any language: a queue of
@@ -137,6 +138,8 @@ export function ExerciseSession({
       };
     }
     setFeedback({ correct, ...extra });
+    if (correct) playCorrect();
+    else playWrong();
   };
 
   const continueOn = () => {
@@ -746,6 +749,8 @@ function MatchEx({
         type="button"
         disabled={isDone || locked || !!wrong}
         onClick={() => {
+          // The result lands a moment after the last tap: unlock audio now.
+          primeSounds();
           if (side === "l") {
             say(ex.pairs[i].text);
             setSelL(i);
