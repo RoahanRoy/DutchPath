@@ -40,10 +40,15 @@ export async function getPathSummaries(supabase: Server, profile: Profile): Prom
   return rows.map((r): PathSummary => {
     const path = r.path as PathId;
     if (path === EXAM_PATH) {
+      const level = profile.current_level ?? "A2";
+      const date = level === "B1" ? profile.b1_exam_target_date : profile.exam_target_date;
+      const days = date ? Math.ceil((new Date(date).getTime() - Date.now()) / 86_400_000) : null;
       return {
         path,
         pct: null,
-        subtitle: `${profile.current_level ?? "A2"} exam prep · settle-in tools`,
+        subtitle: days !== null && days > 0
+          ? `${level} exam in ${days} day${days === 1 ? "" : "s"} · settle-in tools`
+          : `${level} exam prep · settle-in tools`,
         next: null,
         lessonsDone: 0,
         xp: r.xp_total,

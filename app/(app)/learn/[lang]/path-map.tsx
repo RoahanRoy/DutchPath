@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTheme, getColors, font } from "@/lib/use-theme";
 import { LANGUAGES, pathTint, type LangCode } from "@/lib/languages";
@@ -36,15 +36,11 @@ export function PathMap({
   units,
   paths,
   streak,
-  dueCount,
-  learnedCount,
 }: {
   lang: LangCode;
   units: MapUnit[];
   paths: PathChip[];
   streak: number;
-  dueCount: number;
-  learnedCount: number;
 }) {
   const { isDark } = useTheme();
   const c = getColors(isDark);
@@ -54,6 +50,15 @@ export function PathMap({
 
   const all = units.flatMap((u) => u.lessons);
   const current = all.find((l) => l.status === "available") ?? null;
+  const currentRef = useRef<HTMLDivElement | null>(null);
+
+  // Open the path where you left off.
+  useEffect(() => {
+    const el = currentRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.bottom > window.innerHeight - 140) window.scrollTo({ top: window.scrollY + r.top - window.innerHeight * 0.4, behavior: "instant" });
+  }, []);
 
   return (
     <Screen>
@@ -64,42 +69,23 @@ export function PathMap({
           current={lang}
           paths={paths}
           streak={streak}
-          trailing={
+          before={
             lang === "ko" ? (
               <Link
                 href="/learn/ko/hangul"
                 aria-label="Hangul chart"
+                className="tap-shrink"
                 style={{
                   height: 40, padding: "0 14px", borderRadius: 20, background: c.card, boxShadow: c.shadowSoft, color: c.ink,
-                  display: "flex", alignItems: "center", gap: 6, textDecoration: "none", fontFamily: def.font, fontWeight: 800, fontSize: 15,
+                  display: "flex", alignItems: "center", gap: 6, textDecoration: "none", fontFamily: font.body, fontWeight: 800, fontSize: 15,
                 }}
               >
-                ㄱㅏ
+                <span lang="ko" style={{ fontFamily: def.font }}>ㄱㅏ</span> Chart
               </Link>
             ) : undefined
           }
         />
 
-        {learnedCount > 0 && (
-          <Link
-            href={`/learn/${lang}/review`}
-            style={{
-              marginTop: 14, padding: "12px 14px 12px 16px", borderRadius: 22, background: c.card, boxShadow: c.shadowSoft,
-              display: "flex", alignItems: "center", gap: 12, textDecoration: "none", color: c.ink,
-            }}
-          >
-            <span style={{ width: 36, height: 36, borderRadius: 11, background: t.soft, color: t.ink, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Icon name="sparkle" size={19} strokeWidth={2.2} />
-            </span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: "block", fontSize: 16, fontWeight: 600 }}>
-                {dueCount > 0 ? `${dueCount} word${dueCount === 1 ? "" : "s"} to review` : "All caught up"}
-              </span>
-              <span style={{ display: "block", fontSize: 13, color: c.ink45 }}>{learnedCount} words learned</span>
-            </span>
-            <Icon name="chevronRight" size={14} strokeWidth={2.6} color={c.ink45} />
-          </Link>
-        )}
       </div>
 
       {units.map((u) => {
@@ -179,7 +165,7 @@ export function PathMap({
                 const label = `Lesson ${l.position}, ${l.title_en}, ${l.status === "completed" ? "done" : l.status === "locked" ? "locked" : "start"}`;
                 const icon =
                   l.status === "completed" ? <Icon name="check" size={32} strokeWidth={3.2} /> :
-                  l.status === "locked" ? <Icon name="lock" size={26} strokeWidth={2.2} /> :
+                  l.status === "locked" ? <Icon name={i === u.lessons.length - 1 ? "flag" : l.hasSpeaking ? "mic" : "book"} size={28} strokeWidth={2.2} /> :
                   <Icon name="starFill" size={36} />;
                 return (
                   <li key={l.key}>
@@ -192,6 +178,7 @@ export function PathMap({
                     )}
                     {isCurrent && (
                       <div
+                        ref={currentRef}
                         className="fm-fade-in"
                         style={{
                           // Beside the node, on the side with room: narrower when the node sits mid-screen.
@@ -202,17 +189,24 @@ export function PathMap({
                             : { right: `calc(50% - ${off}px + ${size / 2 + 18}px)` }),
                         }}
                       >
-                        <div lang={def.htmlLang} style={{ fontFamily: def.font, fontWeight: 800, fontSize: 16, lineHeight: "21px", color: c.ink }}>{l.title}</div>
-                        <div style={{ fontSize: 13, lineHeight: "18px", color: c.ink45 }}>{l.title_en} · ~6 min</div>
+                        <span
+                          aria-hidden
+                          style={{
+                            position: "absolute", top: 24, width: 14, height: 14, background: c.card, transform: "rotate(45deg)", borderRadius: 2,
+                            ...(off <= 0 ? { left: -6 } : { right: -6 }),
+                          }}
+                        />
+                        <div style={{ position: "relative", fontFamily: font.body, fontWeight: 800, fontSize: 16, lineHeight: "21px", color: c.ink }}>{l.title_en}</div>
+                        <div style={{ position: "relative", fontSize: 13, lineHeight: "18px", color: c.ink45 }}>Lesson {l.position} of {u.lessons.length} · 6 min</div>
                         <Link
                           href={`/learn/${lang}/${l.key}`}
                           style={{
-                            marginTop: 10, height: 38, borderRadius: 19, background: t.fill, color: "#fff", display: "flex",
+                            position: "relative", marginTop: 10, height: 38, borderRadius: 19, background: t.fill, color: "#fff", display: "flex",
                             alignItems: "center", justifyContent: "center", fontFamily: font.body, fontWeight: 800, fontSize: 15,
                             textDecoration: "none", boxShadow: "inset 0 -3px 0 rgba(0,0,0,.18)",
                           }}
                         >
-                          {l.position === 1 && u.n === 1 ? "Start" : "Start lesson"}
+                          Start
                         </Link>
                       </div>
                     )}

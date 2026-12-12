@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { primeSpeech, speak, type SpeechLang } from "@/lib/speech/voice";
 import { useTheme, getColors, font } from "@/lib/use-theme";
 import { EXAM_PATH, LANGUAGES, pathTint, type PathId } from "@/lib/languages";
 import { Screen, screenTopPad } from "@/components/ui/screen";
@@ -87,7 +88,7 @@ export function TodayClient({
               {left === 0 ? "Daily goal reached" : `${minutes} of ${goal} min`}
             </div>
             <div style={{ fontSize: 13, lineHeight: "18px", color: c.ink45 }}>
-              {left === 0 ? "Anything more is a bonus." : `${left} more minute${left === 1 ? "" : "s"} today`}
+              {left === 0 ? "Anything more is a bonus." : `${left} more minute${left === 1 ? "" : "s"} keeps your streak`}
             </div>
             <div role="list" aria-label="This week" style={{ display: "flex", gap: 6, marginTop: 8 }}>
               {week.map((d, i) => (
@@ -112,13 +113,27 @@ export function TodayClient({
 
         {/* Up next */}
         {upNext && (
-          <div style={{ marginTop: 14, padding: "18px 18px 16px", borderRadius: 26, background: t.fill, color: "#fff", boxShadow: "inset 0 -4px 0 rgba(0,0,0,.16)" }}>
+          <div style={{ marginTop: 14, padding: "18px 18px 16px", borderRadius: 26, background: t.fill, color: "#fff" }}>
             <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", opacity: 0.88 }}>{upNext.kicker}</div>
             <div style={{ marginTop: 4, fontFamily: font.body, fontWeight: 800, fontSize: 26, lineHeight: "32px", letterSpacing: "-0.3px" }}>{upNext.title}</div>
             {upNext.sample && lang && (
-              <div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 16, background: "rgba(255,255,255,.16)" }}>
-                <div lang={lang.htmlLang} style={{ fontFamily: lang.font, fontWeight: 700, fontSize: 20, lineHeight: "26px" }}>{upNext.sample.text}</div>
-                <div style={{ fontSize: 13, lineHeight: "18px", opacity: 0.88 }}>{upNext.sample.en}</div>
+              <div style={{ marginTop: 12, padding: "12px 12px 12px 14px", borderRadius: 16, background: "rgba(255,255,255,.16)", display: "flex", alignItems: "center", gap: 10 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div lang={lang.htmlLang} style={{ fontFamily: lang.font, fontWeight: 700, fontSize: 20, lineHeight: "26px" }}>{upNext.sample.text}</div>
+                  <div style={{ fontSize: 13, lineHeight: "18px", opacity: 0.88 }}>{upNext.sample.en}</div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Hear it"
+                  className="tap-shrink"
+                  onClick={() => {
+                    primeSpeech();
+                    void speak(upNext.sample!.text, { lang: lang.speech as SpeechLang });
+                  }}
+                  style={{ width: 40, height: 40, flex: "none", borderRadius: 20, border: "none", background: "rgba(255,255,255,.22)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0 }}
+                >
+                  <Icon name="speaker" size={18} />
+                </button>
               </div>
             )}
             <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 10 }}>

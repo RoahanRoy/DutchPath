@@ -86,6 +86,7 @@ export function ExamClient({
           current="exam"
           paths={paths}
           streak={streak}
+          showStreak={false}
           trailing={
             <Segmented
               c={c}
@@ -131,15 +132,15 @@ export function ExamClient({
             <Link
               key={tr.key}
               href={tr.href}
+              aria-label={`${tr.nl}, ${tr.en}${tr.measured ? `, ${tr.meta}` : ""}`}
               className="tap-shrink"
-              style={{ minHeight: 100, padding: 12, borderRadius: 20, background: c.card, boxShadow: c.shadowSoft, color: c.ink, textDecoration: "none", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 6 }}
+              style={{ minHeight: 84, padding: 12, borderRadius: 20, background: c.card, boxShadow: c.shadowSoft, color: c.ink, textDecoration: "none", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 6 }}
             >
               <span>
                 <span lang="nl" style={{ display: "block", fontFamily: font.body, fontWeight: 800, fontSize: 15, lineHeight: "19px" }}>{tr.nl}</span>
                 <span style={{ display: "block", fontSize: 12, lineHeight: "16px", color: c.ink45, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tr.en}</span>
               </span>
               <span>
-                <span style={{ display: "block", fontSize: 11.5, fontWeight: 600, lineHeight: "15px", color: tr.measured ? c.ink45 : t.ink, marginBottom: 5 }}>{tr.measured ? tr.meta : "Practice · mocks"}</span>
                 <span style={{ display: "block", height: 5, borderRadius: 3, background: c.fill }}>
                   {tr.measured && <span style={{ display: "block", width: `${Math.max(3, tr.pct)}%`, height: 5, borderRadius: 3, background: tr.pct < 45 ? c.or : t.fill }} />}
                 </span>

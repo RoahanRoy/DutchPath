@@ -4,18 +4,19 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTheme, getColors, font } from "@/lib/use-theme";
 import { LANGUAGES, pathTint } from "@/lib/languages";
-import { Screen, primaryButton, screenTopPad } from "@/components/ui/screen";
+import { Screen, screenTopPad } from "@/components/ui/screen";
 import { Icon } from "@/components/ui/icon";
 import { HANGUL_GROUPS, HANGUL_LETTER_COUNT, compose } from "@/lib/courses/hangul";
 import { primeSpeech, speak, voiceStatus, warmVoices, SLOW_RATE } from "@/lib/speech/voice";
 
-export function HangulChart({ met, nextKey }: { met: string[]; nextKey: string | null }) {
+export function HangulChart({ met, fresh = [], nextKey }: { met: string[]; fresh?: string[]; nextKey: string | null }) {
   const { isDark } = useTheme();
   const c = getColors(isDark);
   const def = LANGUAGES.ko;
   const t = pathTint("ko", isDark);
   const [voiceOk, setVoiceOk] = useState(false);
   const metSet = new Set(met);
+  const freshSet = new Set(fresh);
   const count = HANGUL_GROUPS.flatMap((g) => g.letters).filter((l) => metSet.has(l.letter)).length;
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export function HangulChart({ met, nextKey }: { met: string[]; nextKey: string |
   ];
 
   return (
-    <Screen>
+    <Screen immersive>
       <div style={{ padding: `${screenTopPad} 20px 0` }}>
         <Link href="/learn/ko" style={{ display: "inline-flex", alignItems: "center", gap: 2, marginLeft: -6, color: c.co, textDecoration: "none", fontSize: 17, height: 44 }}>
           <Icon name="chevronLeft" size={24} strokeWidth={2.6} />
@@ -84,7 +85,7 @@ export function HangulChart({ met, nextKey }: { met: string[]; nextKey: string |
 
         <div style={{ marginTop: 18, display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
           <span style={{ fontFamily: font.body, fontWeight: 800, fontSize: 15, color: c.ink }}>{count} of {HANGUL_LETTER_COUNT} letters met</span>
-          <span style={{ fontSize: 13, color: c.ink45 }}>{voiceOk ? "Tap a letter to hear it" : "Letters fill in as you learn"}</span>
+          <span style={{ fontSize: 13, color: c.ink45 }}>{fresh.length > 0 ? `${fresh.length} new today` : voiceOk ? "Tap a letter to hear it" : "Letters fill in as you learn"}</span>
         </div>
         <div style={{ marginTop: 8, height: 8, borderRadius: 4, background: c.fill }}>
           <div style={{ width: `${Math.round((count / HANGUL_LETTER_COUNT) * 100)}%`, height: 8, borderRadius: 4, background: t.fill }} />
@@ -92,22 +93,23 @@ export function HangulChart({ met, nextKey }: { met: string[]; nextKey: string |
 
         {HANGUL_GROUPS.map((g) => (
           <section key={g.title} aria-label={g.title}>
-            <h2 style={{ margin: "18px 4px 2px", fontFamily: font.headline, fontWeight: 600, fontSize: 13, letterSpacing: "0.04em", textTransform: "uppercase", color: c.ink45 }}>{g.title}</h2>
-            <p style={{ margin: "0 4px 8px", fontSize: 13, color: c.ink45 }}>{g.note}</p>
-            <div lang="ko" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(44px, 1fr))", gap: 8 }}>
+            <h2 title={g.note} style={{ margin: "14px 4px 8px", fontFamily: font.headline, fontWeight: 800, fontSize: 13, letterSpacing: "0.4px", textTransform: "uppercase", color: c.ink45 }}>{g.title}</h2>
+            <div lang="ko" style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 8 }}>
               {g.letters.map((l) => {
                 const on = metSet.has(l.letter);
+                const isFresh = freshSet.has(l.letter);
                 return (
                   <button
                     key={l.letter}
                     type="button"
                     onClick={() => voiceOk && say(l.sample)}
-                    aria-label={`${l.letter}, ${l.roman}${on ? ", met" : ""}`}
+                    aria-label={`${l.letter}, ${l.roman}${isFresh ? ", new today" : on ? ", met" : ""}`}
                     className="tap-shrink"
                     style={{
-                      height: 50, borderRadius: 14, border: "none", cursor: voiceOk ? "pointer" : "default",
-                      background: on ? t.soft : c.card, color: on ? t.ink : c.ink, boxShadow: on ? "none" : c.shadowSoft,
-                      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 0,
+                      height: 46, borderRadius: 14, cursor: voiceOk ? "pointer" : "default",
+                      border: `2px solid ${isFresh ? t.fill : "transparent"}`,
+                      background: isFresh ? c.card : on ? t.soft : c.fill, color: isFresh ? t.ink : on ? t.ink : c.ink45,
+                      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 0, minWidth: 0,
                     }}
                   >
                     <span style={{ fontFamily: def.font, fontWeight: 700, fontSize: 20, lineHeight: "22px" }}>{l.letter}</span>
@@ -119,12 +121,28 @@ export function HangulChart({ met, nextKey }: { met: string[]; nextKey: string |
           </section>
         ))}
 
-        <div style={{ margin: "22px 0 24px" }}>
-          <Link href={nextKey ? `/learn/ko/${nextKey}` : "/learn/ko/review"} style={{ ...primaryButton(c), background: t.fill, display: "block", textAlign: "center", textDecoration: "none" }}>
-            {nextKey ? "Continue the course" : "Review your words"}
+        {/* Room for the pinned button. */}
+        <div style={{ height: "calc(var(--app-safe-bottom, 0px) + 112px)" }} />
+      </div>
+      {/* Pinned to the bottom, in thumb reach. */}
+      <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 30, background: c.background }}>
+        <div style={{ maxWidth: 460, margin: "0 auto", padding: "12px 20px calc(var(--app-safe-bottom, 0px) + 24px)" }}>
+          <Link
+            href={fresh.length > 0 || !nextKey ? "/learn/ko/review" : `/learn/ko/${nextKey}`}
+            className="tap-shrink"
+            style={{ height: 56, borderRadius: 18, background: t.fill, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontFamily: font.body, fontWeight: 800, fontSize: 17, textDecoration: "none", boxShadow: "inset 0 -4px 0 rgba(0,0,0,.2)" }}
+          >
+            {fresh.length > 0 ? (
+              <>Practise <span lang="ko" style={{ fontFamily: def.font }}>{joinLetters(fresh.slice(0, 3))}</span> · 4 min</>
+            ) : nextKey ? "Continue the course" : "Review your words"}
           </Link>
         </div>
       </div>
     </Screen>
   );
+}
+
+function joinLetters(xs: string[]): string {
+  if (xs.length <= 1) return xs.join("");
+  return `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 }

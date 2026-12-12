@@ -56,7 +56,7 @@ export default async function TodayPage() {
         title: lesson.title_en,
         native: lesson.title,
         sample: lesson.phrases[0] ?? (lesson.words[0] ? { text: lesson.words[0].text, en: lesson.words[0].en } : null),
-        meta: "~6 min · listen, speak, read, write",
+        meta: "6 min · listen, speak, read, write",
         cta: summary.lessonsDone === 0 ? "Start" : "Start",
       };
     }

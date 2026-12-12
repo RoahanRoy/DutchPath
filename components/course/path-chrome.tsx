@@ -93,14 +93,19 @@ export function PathHeader({
   current,
   paths,
   streak,
+  before,
   trailing,
+  showStreak = true,
 }: {
   c: Palette;
   isDark: boolean;
   current: PathId | null;
   paths: PathChip[];
   streak: number;
+  /** a control placed before the streak pill */
+  before?: ReactNode;
   trailing?: ReactNode;
+  showStreak?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -119,7 +124,8 @@ export function PathHeader({
           <Icon name="chevronDown" size={14} strokeWidth={2.6} />
         </button>
         <div style={{ flex: 1 }} />
-        <StreakPill c={c} days={streak} />
+        {before}
+        {showStreak && <StreakPill c={c} days={streak} />}
         {trailing}
       </div>
       {open && <PathSheet c={c} isDark={isDark} current={current} paths={paths} onClose={() => setOpen(false)} />}
@@ -255,7 +261,7 @@ export function PathSheet({
             <span style={{ width: 42, display: "flex", justifyContent: "center" }}>
               <Icon name="plus" size={22} strokeWidth={2.6} />
             </span>
-            Add or remove paths
+            Add a path
           </Link>
         </div>
         <p style={{ margin: "12px 8px 0", fontSize: 13, lineHeight: "18px", color: c.ink45 }}>

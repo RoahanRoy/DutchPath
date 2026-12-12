@@ -20,23 +20,11 @@ export default async function LearnLanguagePage({ params }: { params: Promise<{ 
   if (!profile) redirect("/login");
 
   const supabase = await createClient();
-  const nowIso = new Date().toISOString();
   const course = getCourse(lang);
 
-  const [paths, { data: progressRaw }, { count: dueCount }, { count: learnedCount }] = await Promise.all([
+  const [paths, { data: progressRaw }] = await Promise.all([
     getPathSummaries(supabase, profile),
     supabase.from("user_course_progress").select("*").eq("user_id", profile.id).eq("lang", lang),
-    supabase
-      .from("user_course_words")
-      .select("word_key", { count: "exact", head: true })
-      .eq("user_id", profile.id)
-      .eq("lang", lang)
-      .lte("next_review_at", nowIso),
-    supabase
-      .from("user_course_words")
-      .select("word_key", { count: "exact", head: true })
-      .eq("user_id", profile.id)
-      .eq("lang", lang),
   ]);
 
   const progress = new Map(((progressRaw ?? []) as UserCourseProgress[]).map((p) => [p.lesson_key, p]));
@@ -69,8 +57,6 @@ export default async function LearnLanguagePage({ params }: { params: Promise<{ 
       units={units}
       paths={paths.map((p) => ({ path: p.path, pct: p.pct, subtitle: p.subtitle }))}
       streak={profile.streak_days ?? 0}
-      dueCount={dueCount ?? 0}
-      learnedCount={learnedCount ?? 0}
     />
   );
 }

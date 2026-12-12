@@ -78,6 +78,13 @@ export function PathsClient({ initial, activePath }: { initial: PathId[]; active
           </span>
           <span style={{ fontFamily: font.body, fontWeight: 900, fontSize: 18, color: c.ink }}>Parley</span>
           <div style={{ flex: 1 }} />
+          {firstTime && (
+            <div role="img" aria-label="Step 4 of 4" style={{ display: "flex", gap: 4 }}>
+              {[0, 1, 2, 3].map((i) => (
+                <span key={i} style={{ width: i === 3 ? 22 : 14, height: 6, borderRadius: 3, background: i === 3 ? c.coFill : c.fill }} />
+              ))}
+            </div>
+          )}
           {!firstTime && (
             <button type="button" onClick={() => router.back()} style={{ border: "none", background: "none", color: c.co, fontSize: 17, cursor: "pointer" }}>
               Cancel
