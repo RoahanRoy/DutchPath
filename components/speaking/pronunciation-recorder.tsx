@@ -9,6 +9,7 @@ import { blockScoring, scoringBlocked } from "@/lib/speech/token";
 import { LANGUAGES } from "@/lib/languages";
 import {
   blockBrowserRecognition, browserRecognitionBlockedReason, browserRecognitionSupported, recognizeInBrowser,
+  recognizerNeedsMicAlone,
 } from "@/lib/speech/browser";
 import {
   NORMAL_RATE, SLOW_RATE, speak, stopSpeaking, voiceStatus, warmVoices, type SpeechLang,
@@ -106,17 +107,6 @@ function writeConsent(engine: Engine) {
   } catch {
     // Consent still holds for this page view.
   }
-}
-
-/**
- * Phone browsers hand the microphone to their speech recogniser exclusively,
- * so recording alongside it can silence one or the other. On mobile the
- * browser engine runs alone (no "play mine"); desktop does both.
- */
-function isMobile(): boolean {
-  if (typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent;
-  return /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
 export function PronunciationRecorder({
@@ -325,8 +315,9 @@ export function PronunciationRecorder({
     engineRef.current = engine;
     setPhase("starting");
 
-    // Browser engine on a phone: the recogniser owns the mic, no local copy.
-    const needsMic = !(engine === "browser" && isMobile());
+    // Browser engine on a phone or in Safari: the recogniser needs the mic
+    // to itself, so no local copy ("play mine") there.
+    const needsMic = !(engine === "browser" && recognizerNeedsMicAlone());
     if (needsMic && !(await openMic())) {
       setPhase("idle");
       return;

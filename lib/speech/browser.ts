@@ -56,6 +56,18 @@ function knownWithoutSpeechService(): boolean {
   return Boolean(nav.brave) || /\bOPR\//.test(navigator.userAgent);
 }
 
+/**
+ * Safari (any Apple WebKit browser): its recogniser and a getUserMedia
+ * recording can't share the microphone, so a parallel recording leaves the
+ * recogniser hearing silence. Callers skip the local copy here, as on phones.
+ */
+export function recognizerNeedsMicAlone(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  const safari = /Safari\//.test(ua) && !/Chrome\/|Chromium\/|CriOS\/|FxiOS\/|Edg\/|OPR\//.test(ua);
+  return safari || /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+
 export function browserRecognitionSupported(): boolean {
   if (blocked || recognitionCtor() === null) return false;
   if (knownWithoutSpeechService()) {
@@ -106,11 +118,15 @@ export function recognizeInBrowser(opts: {
   const rec = new Ctor();
   rec.lang = lang;
   rec.continuous = false;
-  rec.interimResults = false;
+  // Interim results on: Safari often never marks its result final, so the
+  // latest interim transcript is the fallback when no final one arrives.
+  rec.interimResults = true;
   rec.maxAlternatives = 5;
 
   // One entry per final result segment; each holds that segment's alternatives.
   const segments: string[][] = [];
+  // Latest transcript per result index, final or not: the fallback above.
+  const interim: string[] = [];
 
   const result = new Promise<PronResult>((resolve, reject) => {
     let settled = false;
@@ -124,6 +140,7 @@ export function recognizeInBrowser(opts: {
     rec.onresult = (e) => {
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
+        if (r[0]?.transcript) interim[i] = r[0].transcript;
         if (!r.isFinal) continue;
         const alts: string[] = [];
         for (let j = 0; j < r.length; j++) if (r[j]?.transcript) alts.push(r[j].transcript);
@@ -132,14 +149,18 @@ export function recognizeInBrowser(opts: {
     };
     rec.onerror = (e) => {
       const code = mapError(e.error);
-      if (code === "no_speech" && segments.length > 0) return; // onend will score it
+      if (code === "no_speech" && (segments.length > 0 || interim.some(Boolean))) return; // onend will score it
       settle(() => reject(new SpeechError(code, e.message)));
     };
     rec.onend = () =>
       settle(() => {
         if (segments.length === 0) {
-          reject(new SpeechError("no_speech"));
-          return;
+          const heard = interim.filter(Boolean).join(" ").trim();
+          if (!heard) {
+            reject(new SpeechError("no_speech"));
+            return;
+          }
+          segments.push([heard]);
         }
         // A single segment: try each alternative. Several: join the best of each.
         const candidates =
