@@ -1,8 +1,13 @@
 "use client";
 
+import { clipKey, clipPath, clipPublicUrl, clipText, manifestPath, type ClipManifest } from "./clips";
+
 /**
- * Native-speaker audio from the device's own voices (speechSynthesis). Free
- * and needs nothing stored: used whenever an item has no pre-generated
+ * Native-speaker audio. First choice is a pre-rendered clip (lib/speech/clips.ts,
+ * made by scripts/generate-course-audio.ts), played through one shared
+ * <audio> element: that works in every browser, Safari included. Otherwise
+ * the device's own voices (speechSynthesis), free and needing nothing stored,
+ * used whenever a text has no clip and an item has no pre-generated
  * `audio_url`. Apple's and Google's nl-NL / es-ES voices are decent; some
  * Windows installs have no voice for a language at all, in which case
  * `voiceStatus()` reports "none" and the UI hides the play buttons rather than
@@ -27,6 +32,99 @@ let loaded = false; // true once the browser has reported its voice list
 // Chrome can garbage-collect an in-flight utterance and then never fire its
 // `end` event; holding a reference prevents that.
 let speaking: SpeechSynthesisUtterance | null = null;
+
+/* ── Pre-rendered clips ── */
+
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+/** Per course folder ("nl"): the manifest once fetched, null if there is none. */
+const clipSets = new Map<string, { salt: string; keys: Set<string> } | null>();
+const clipLoads = new Map<string, Promise<void>>();
+let audioEl: HTMLAudioElement | null = null;
+let playing: { el: HTMLAudioElement; finish: () => void } | null = null;
+// 0.1 s of silence: played inside a tap to unlock the element for later autoplay (iOS, Safari).
+const SILENCE =
+  "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
+
+const folder = (lang: SpeechLang) => lang.split("-")[0].toLowerCase();
+
+/** Fetches the clip manifest for `lang` once; a failure just means "no clips". */
+function loadClips(lang: SpeechLang): Promise<void> {
+  const dir = folder(lang);
+  const existing = clipLoads.get(dir);
+  if (existing) return existing;
+  const p = (async () => {
+    if (!SUPABASE_URL || typeof fetch === "undefined") {
+      clipSets.set(dir, null);
+      return;
+    }
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 4000);
+      const res = await fetch(clipPublicUrl(SUPABASE_URL, manifestPath(dir)), { signal: ctrl.signal });
+      clearTimeout(t);
+      const m = res.ok ? ((await res.json()) as ClipManifest) : null;
+      clipSets.set(dir, m && m.keys?.length ? { salt: m.salt, keys: new Set(m.keys) } : null);
+    } catch {
+      clipSets.set(dir, null);
+      clipLoads.delete(dir); // offline or slow: try again next time
+    }
+  })();
+  clipLoads.set(dir, p);
+  return p;
+}
+
+function clipUrl(text: string, lang: SpeechLang): string | null {
+  const set = clipSets.get(folder(lang));
+  if (!set) return null;
+  const key = clipKey(set.salt, text);
+  return set.keys.has(key) ? clipPublicUrl(SUPABASE_URL, clipPath(folder(lang), key)) : null;
+}
+
+function getAudio(): HTMLAudioElement | null {
+  if (typeof window === "undefined" || typeof Audio === "undefined") return null;
+  if (!audioEl) {
+    audioEl = new Audio();
+    audioEl.preload = "auto";
+  }
+  return audioEl;
+}
+
+function stopClip() {
+  if (!playing) return;
+  const { el, finish } = playing;
+  playing = null;
+  el.pause();
+  finish();
+}
+
+/** Plays a clip; resolves when it ends, fails or is stopped. Synchronous up to play(). */
+function playClip(url: string, rate: number): Promise<void> {
+  const el = getAudio()!;
+  stopClip();
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(guard);
+      el.onended = el.onerror = null;
+      if (playing?.el === el && playing.finish === finish) playing = null;
+      resolve();
+    };
+    const guard = setTimeout(finish, 15000);
+    playing = { el, finish };
+    el.onended = finish;
+    el.onerror = finish;
+    el.src = url;
+    // Files are rendered at NORMAL_RATE; Safari resets playbackRate on a new
+    // src, so set the default too.
+    const r = rate / NORMAL_RATE;
+    el.defaultPlaybackRate = r;
+    el.playbackRate = r;
+    el.preservesPitch = true;
+    void el.play().catch(finish);
+  });
+}
 
 export function speechSynthesisSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
@@ -55,6 +153,11 @@ function pick(all: SpeechSynthesisVoice[], lang: SpeechLang) {
 
 /** Loads the voice list (async on Chrome) and caches the voices for `lang`. */
 export function warmVoices(lang: SpeechLang = "nl-NL"): Promise<SpeechSynthesisVoice[]> {
+  const clips = loadClips(lang);
+  return Promise.all([deviceVoices(lang), clips]).then(([v]) => v);
+}
+
+function deviceVoices(lang: SpeechLang): Promise<SpeechSynthesisVoice[]> {
   if (!speechSynthesisSupported()) return Promise.resolve([]);
   const synth = window.speechSynthesis;
   const now = synth.getVoices();
@@ -69,16 +172,25 @@ export function warmVoices(lang: SpeechLang = "nl-NL"): Promise<SpeechSynthesisV
   });
 }
 
-/** "ok" = a voice exists, "unknown" = list not reported yet, "none" = no voice for `lang`. */
+/**
+ * "ok" = clips or a device voice exist, "unknown" = not reported yet, "none" =
+ * nothing can speak `lang`. Clips count as a voice: they cover the courses.
+ */
 export function voiceStatus(lang: SpeechLang = "nl-NL"): "ok" | "unknown" | "none" {
+  if (clipSets.get(folder(lang)) && getAudio()) return "ok";
   if (!speechSynthesisSupported()) return "none";
   const list = cached.get(lang);
   if (list && list.length > 0) return "ok";
   return loaded ? "none" : "unknown";
 }
 
-/** Unlocks speech on iOS: call inside a tap before any non-tap speech. */
+/** Unlocks speech on iOS and Safari: call inside a tap before any non-tap speech. */
 export function primeSpeech() {
+  const el = getAudio();
+  if (el && !playing) {
+    el.src = SILENCE;
+    void el.play().catch(() => {});
+  }
   if (!speechSynthesisSupported()) return;
   const u = new SpeechSynthesisUtterance(" ");
   u.volume = 0;
@@ -90,6 +202,7 @@ export function primeSpeech() {
  * spoken straight after a needless cancel().
  */
 export function stopSpeaking() {
+  stopClip();
   if (!speechSynthesisSupported()) return;
   const synth = window.speechSynthesis;
   if (synth.speaking || synth.pending) synth.cancel();
@@ -105,8 +218,14 @@ export function speak(
   text: string,
   opts: { lang?: SpeechLang; rate?: number; variant?: 0 | 1 } = {},
 ): Promise<void> {
-  if (!speechSynthesisSupported()) return Promise.resolve();
   const lang = opts.lang ?? "nl-NL";
+  void loadClips(lang); // for callers that never warmed up: ready by the next tap
+  const url = clipText(text) ? clipUrl(text, lang) : null;
+  if (url) {
+    stopSpeaking();
+    return playClip(url, opts.rate ?? NORMAL_RATE);
+  }
+  if (!speechSynthesisSupported()) return Promise.resolve();
   const synth = window.speechSynthesis;
   stopSpeaking();
   const u = new SpeechSynthesisUtterance(text);

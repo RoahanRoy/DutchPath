@@ -111,6 +111,12 @@ All listening audio uses Google Cloud TTS **Chirp3-HD** voices (the speaking tra
 
 Audio is synthesized per row, dialogues concatenated turn-by-turn with ffmpeg, uploaded to the `listening-audio` Storage bucket at `{level}/week-{n}/{id}.mp3` with a 1-year cache header, and the public URL written back to the row. Rows with a non-null `audio_url` are skipped unless `--force`.
 
+### Course clips
+
+The language courses (`lib/courses/*`) are pre-rendered too, because Safari often lacks or won't report a device voice. [scripts/generate-course-audio.ts](scripts/generate-course-audio.ts) makes one Chirp3-HD MP3 (`{nl,es,ko}-…-Chirp3-HD-Kore`, rate 0.95) per word, phrase, sentence tile, Korean spelling syllable and Hangul sample, uploads it to the public `course-audio` bucket at `{lang}/{key}.mp3` (1-year cache), and writes `{lang}/manifest.json` (5-minute cache). `key` hashes the voice, the rate and the text ([lib/speech/clips.ts](lib/speech/clips.ts), shared with the browser), so a new voice never collides with cached files. It only makes clips missing from the manifest; `--dry-run` counts characters. **Re-run it after adding course content**: a text without a clip falls back to the device voice. The whole course is ~35k characters, inside Google's free 1M a month, but the API refuses calls unless billing is enabled on the GCP project.
+
+`speak()` in `lib/speech/voice.ts` plays a clip through one shared `<audio>` element when the manifest has the text (slow = lower `playbackRate`), else uses speechSynthesis. `warmVoices()` loads the manifest, `voiceStatus()` counts clips as a voice, and `primeSpeech()` unlocks the element with a silent clip inside the tap. Callers need no changes.
+
 ## PWA
 
 [public/sw.js](public/sw.js) is hand-written and deliberately minimal: cache-first for `/_next/static/` and `/fonts/`, network-first for navigations with an `/offline.html` fallback, everything else (RSC payloads, Supabase, audio) untouched. **Bump `VERSION` in it when replacing a non-hashed asset under `/public`.** `next.config.ts` exists solely to send no-store headers for `/sw.js`.
@@ -201,7 +207,7 @@ Now served by the shared course engine at `/learn/es` (see Parley above); `/span
 A beginner (A1) Spanish course in Spain Spanish, under `app/(app)/spanish/`, for learners who want a second language alongside Dutch.
 
 - **Not level-branched and never hidden**, like Speaking. It's listed in its own "Another language" section of the Learn hub and does **not** count toward the hub's overall Dutch percentage. The home feed shows it only once the user has finished a Spanish lesson.
-- **Content lives in code** (`lib/spanish/course.ts`), like KNM's bank: 6 units, 25 lessons, each with words, phrases and a tip. No reference tables, no seed step, no pre-rendered audio. All audio is the device's Spanish voice (`lang: "es-ES"`), and speaking uses the same free browser-first engine chain as Speaking.
+- **Content lives in code** (`lib/spanish/course.ts`), like KNM's bank: 6 units, 25 lessons, each with words, phrases and a tip. No reference tables, no seed step, no pre-rendered audio. All audio is the pre-rendered course clips, else the device's Spanish voice (`lang: "es-ES"`), and speaking uses the same free browser-first engine chain as Speaking.
 - Stored keys come from that file: lesson `key` (`"u1-l1"`, positional) and `wordKey(word)` (the lower-cased Spanish text). **Renaming a word's `es` or reordering lessons orphans users' rows**, so append new lessons and units at the end and fix typos sparingly.
 - `lib/spanish/exercises.ts` is pure: it generates sessions (intro, choose, listen, build, type, match, speak) and checks answers. Typed answers forgive missing accents, articles and one-letter typos, with a note. Sessions are generated in the Start handler, never during render.
 - `components/spanish/exercise-session.tsx` runs a session and imports no Supabase client. A wrong graded answer is re-queued (at most twice), but only the first try counts.

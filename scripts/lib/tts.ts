@@ -47,7 +47,8 @@ export async function synthesize(text: string, voice: string, rate = 0.9, pitch 
   const useSsml = !chirp && text.startsWith("<speak>");
   const [response] = await tts().synthesizeSpeech({
     input: useSsml ? { ssml: text } : { text: plainText },
-    voice: { languageCode: "nl-NL", name: voice },
+    // The language is the voice name's prefix: "es-ES-Chirp3-HD-Kore" → "es-ES".
+    voice: { languageCode: voice.split("-").slice(0, 2).join("-"), name: voice },
     audioConfig: chirp
       ? { audioEncoding: MP3, speakingRate: rate }
       : { audioEncoding: MP3, speakingRate: rate, pitch, sampleRateHertz: 24000 },

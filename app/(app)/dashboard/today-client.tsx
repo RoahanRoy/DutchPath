@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
-import { primeSpeech, speak, type SpeechLang } from "@/lib/speech/voice";
+import { primeSpeech, speak, warmVoices, type SpeechLang } from "@/lib/speech/voice";
 import { useTheme, getColors, font } from "@/lib/use-theme";
 import { EXAM_PATH, LANGUAGES, pathTint, type PathId } from "@/lib/languages";
 import { Screen, screenTopPad } from "@/components/ui/screen";
@@ -47,6 +48,11 @@ export function TodayClient({
   const c = getColors(isDark);
   const t = pathTint(active, isDark);
   const lang = active === EXAM_PATH ? null : LANGUAGES[active];
+  const speech = lang?.speech as SpeechLang | undefined;
+  // Loads the course's pre-rendered clips so the sample's speaker works first tap.
+  useEffect(() => {
+    if (speech) void warmVoices(speech);
+  }, [speech]);
   const shown = Math.min(minutes, goal);
   const left = Math.max(0, goal - minutes);
   const R = 27;
