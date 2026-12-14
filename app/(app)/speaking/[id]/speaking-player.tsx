@@ -14,7 +14,7 @@ import { KIND_LABELS, KIND_ICONS } from "../speaking-map-client";
 import { getAmsterdamDate } from "@/lib/utils";
 import { checkAndUnlockAchievements } from "@/lib/achievements";
 import type { ItemOutcome } from "@/lib/speech/types";
-import { primeSpeech, speakDutch, stopSpeaking, warmDutchVoices } from "@/lib/speech/voice";
+import { playAudio, primeSpeech, speakDutch, stopSpeaking, warmDutchVoices } from "@/lib/speech/voice";
 import type { SpeakingItem, SpeakingTaskWithItems, UserSpeakingProgress } from "@/lib/supabase/types";
 
 interface Props {
@@ -77,7 +77,6 @@ export function SpeakingPlayer({ task, progress, userId, nextTaskId, azureEnable
   const [summary, setSummary] = useState<{ score: number | null; xp: number; saved: boolean } | null>(null);
 
   const startedAtRef = useRef(0);
-  const partnerAudioRef = useRef<HTMLAudioElement | null>(null);
   const [partnerPlaying, setPartnerPlaying] = useState(false);
   // Mirrors of state read from async callbacks (audio/speech ends), so those
   // never act on a stale render's values.
@@ -93,25 +92,9 @@ export function SpeakingPlayer({ task, progress, userId, nextTaskId, azureEnable
   useEffect(() => {
     void warmDutchVoices();
     return () => {
-      partnerAudioRef.current?.pause();
       stopSpeaking();
     };
   }, []);
-
-  /** Plays a file to its end; resolves on end, pause or error. */
-  const playFile = (url: string): Promise<void> => {
-    if (!partnerAudioRef.current) partnerAudioRef.current = new Audio();
-    const el = partnerAudioRef.current;
-    el.pause();
-    el.src = url;
-    el.currentTime = 0;
-    return new Promise((resolve) => {
-      el.onended = () => resolve();
-      el.onpause = () => resolve();
-      el.onerror = () => resolve();
-      el.play().catch(() => resolve());
-    });
-  };
 
   /**
    * Speaks a partner line: the generated file if there is one, otherwise the
@@ -120,11 +103,10 @@ export function SpeakingPlayer({ task, progress, userId, nextTaskId, azureEnable
    * unless something else has started playing or the cursor moved meanwhile.
    */
   const playPartner = (item: SpeakingItem, advanceFrom: number | null) => {
-    partnerAudioRef.current?.pause();
     stopSpeaking();
     const gen = ++playGenRef.current;
     setPartnerPlaying(true);
-    const done = item.audio_url ? playFile(item.audio_url) : speakDutch(item.text_nl, { variant: 1 });
+    const done = item.audio_url ? playAudio(item.audio_url) : speakDutch(item.text_nl, { variant: 1 });
     void done.then(() => {
       if (playGenRef.current !== gen) return;
       setPartnerPlaying(false);
@@ -174,7 +156,6 @@ export function SpeakingPlayer({ task, progress, userId, nextTaskId, azureEnable
     phaseRef.current = "saving";
     setPhase("saving");
     playGenRef.current++;
-    partnerAudioRef.current?.pause();
     stopSpeaking();
     const all = outcomesRef.current;
 

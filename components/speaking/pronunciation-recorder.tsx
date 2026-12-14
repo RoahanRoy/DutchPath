@@ -12,7 +12,7 @@ import {
   recognizerNeedsMicAlone,
 } from "@/lib/speech/browser";
 import {
-  NORMAL_RATE, SLOW_RATE, speak, stopSpeaking, voiceStatus, warmVoices, type SpeechLang,
+  NORMAL_RATE, SLOW_RATE, playAudio, setAudioSession, speak, stopSpeaking, voiceStatus, warmVoices, type SpeechLang,
 } from "@/lib/speech/voice";
 import { SpeechError, type ItemOutcome, type PronResult, type SpeechErrorCode } from "@/lib/speech/types";
 import { soundsInText } from "@/lib/speech/sounds";
@@ -167,7 +167,6 @@ export function PronunciationRecorder({
   // Native playback is possible with a file, or a device voice for `lang`.
   const [voiceOk, setVoiceOk] = useState(true);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -182,7 +181,6 @@ export function PronunciationRecorder({
   /* ── playback ── */
   const stopPlayback = () => {
     playGenRef.current++;
-    audioRef.current?.pause();
     stopSpeaking();
     setPlaying(null);
   };
@@ -204,22 +202,15 @@ export function PronunciationRecorder({
       void speak(referenceText, { lang, rate: kind === "slow" ? SLOW_RATE : NORMAL_RATE }).then(finished);
       return;
     }
-    const el = audioRef.current;
-    if (!el || !fileSrc) return;
-    el.src = fileSrc;
-    el.currentTime = 0;
-    // A file for "slow" that is really the normal one gets slowed down here.
-    el.playbackRate = kind === "slow" && !audioSlowUrl ? SLOW_RATE : 1;
+    if (!fileSrc) return;
     setPlaying(kind);
-    el.onended = finished;
-    el.play().catch(finished);
+    // Through the shared element primed at Start, so it still plays on iOS
+    // after the mic was used. A "slow" file that is really the normal one is
+    // slowed down here.
+    void playAudio(fileSrc, kind === "slow" && !audioSlowUrl ? SLOW_RATE : 1).then(finished);
   };
 
   useEffect(() => {
-    const el = new Audio();
-    el.preload = "auto";
-    audioRef.current = el;
-
     let cancelled = false;
     void warmVoices(lang).then(() => {
       if (cancelled) return;
@@ -230,10 +221,10 @@ export function PronunciationRecorder({
 
     return () => {
       cancelled = true;
-      el.pause();
       stopSpeaking();
       stopEngineRef.current?.();
       streamRef.current?.getTracks().forEach((t) => t.stop());
+      setAudioSession("playback");
       if (timerRef.current) clearTimeout(timerRef.current);
       if (mineUrlRef.current) URL.revokeObjectURL(mineUrlRef.current);
     };
@@ -274,6 +265,8 @@ export function PronunciationRecorder({
     recorderRef.current = null;
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
+    // iOS: leave call-style audio, or later playback is silent / in the earpiece.
+    setAudioSession("playback");
   };
 
   const pickEngine = (): Engine => {
@@ -314,6 +307,7 @@ export function PronunciationRecorder({
     }
     engineRef.current = engine;
     setPhase("starting");
+    setAudioSession("play-and-record");
 
     // Browser engine on a phone or in Safari: the recogniser needs the mic
     // to itself, so no local copy ("play mine") there.

@@ -97,8 +97,36 @@ function stopClip() {
   finish();
 }
 
-/** Plays a clip; resolves when it ends, fails or is stopped. Synchronous up to play(). */
-function playClip(url: string, rate: number): Promise<void> {
+/**
+ * Plays an audio file through the shared element (unlocked by `primeSpeech()`,
+ * so it may play outside a tap on iOS). Resolves when it ends, fails or is
+ * stopped by `stopSpeaking()` or the next play. Synchronous up to play().
+ */
+export function playAudio(url: string, playbackRate = 1): Promise<void> {
+  if (!getAudio()) return Promise.resolve();
+  setAudioSession("playback");
+  return playClip(url, playbackRate);
+}
+
+/**
+ * iOS (Safari 17+): which audio mode the page is in. Using the microphone
+ * switches to a call-style "play-and-record" mode, and Safari doesn't always
+ * switch back, which leaves later playback silent or in the earpiece. Set
+ * "play-and-record" before capturing and "playback" once it ends. A no-op
+ * where `navigator.audioSession` doesn't exist.
+ */
+export function setAudioSession(type: "playback" | "play-and-record" | "auto") {
+  if (typeof navigator === "undefined") return;
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (!session) return;
+  try {
+    if (session.type !== type) session.type = type;
+  } catch {
+    // Older WebKit: unsupported value.
+  }
+}
+
+function playClip(url: string, playbackRate: number): Promise<void> {
   const el = getAudio()!;
   stopClip();
   return new Promise((resolve) => {
@@ -116,11 +144,9 @@ function playClip(url: string, rate: number): Promise<void> {
     el.onended = finish;
     el.onerror = finish;
     el.src = url;
-    // Files are rendered at NORMAL_RATE; Safari resets playbackRate on a new
-    // src, so set the default too.
-    const r = rate / NORMAL_RATE;
-    el.defaultPlaybackRate = r;
-    el.playbackRate = r;
+    // Safari resets playbackRate on a new src, so set the default too.
+    el.defaultPlaybackRate = playbackRate;
+    el.playbackRate = playbackRate;
     el.preservesPitch = true;
     void el.play().catch(finish);
   });
@@ -223,7 +249,8 @@ export function speak(
   const url = clipText(text) ? clipUrl(text, lang) : null;
   if (url) {
     stopSpeaking();
-    return playClip(url, opts.rate ?? NORMAL_RATE);
+    // Clips are rendered at NORMAL_RATE; other rates slow them down.
+    return playAudio(url, (opts.rate ?? NORMAL_RATE) / NORMAL_RATE);
   }
   if (!speechSynthesisSupported()) return Promise.resolve();
   const synth = window.speechSynthesis;
